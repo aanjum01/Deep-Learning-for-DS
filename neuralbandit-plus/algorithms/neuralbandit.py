@@ -1,5 +1,7 @@
 """NeuralBandit1/2/3 [allesiardo2014]."""
 
+from array import array
+
 import numpy as np
 from scipy.special import expit
 
@@ -8,7 +10,7 @@ from exploration.egreedy import egreedy
 from exploration.exp3 import EXP3
 from models.mlp import MLPStack
 from nonstationary.controller import CONTROLLERS
-from nonstationary.drift import make_detector
+from nonstationary.drift import make_detector, worse_by_2se
 from nonstationary.forgetting import fade_toward_init
 from nonstationary.window import Notebook
 
@@ -43,7 +45,11 @@ class NeuralBandit1(Bandit):
 
     def update(self, context, action, reward, candidates=None):
         if action == self._greedy:  # Eq. 1: 1[k_hat = k]
-            self.net.update(context, self._h, self._o, action, reward, 1.0 / self.last_probs[action])
+            self.net.update(context, self._h, self._o, action, reward, 1.0 / self._p_greedy(action))
+
+    def _p_greedy(self, action):
+        """P(k_hat) for Eq. 1's 1/P weight (NeuralBandit1Ctrl holds it at the base gamma while exploration is raised, 6e E12)."""
+        return self.last_probs[action]
 
 
 class NeuralBandit1SW(NeuralBandit1):
@@ -124,52 +130,180 @@ class NeuralBandit1Fade(NeuralBandit1):
 
 
 class NeuralBandit1Ctrl(NeuralBandit1Fade):
-    """NB1 + slow fade + Page-Hinkley alarm + controller (plan phase-6c, §2/§5).
+    """NB1 + slow fade + Page-Hinkley alarm + controller (plan phase-6c §2/§5; phase-6d §2/§4).
 
-    PH watches NB1's surprise, reward minus the played arm's pre-update estimate, on every step (Q2). On an alarm,
-    CONTROLLERS[controller](self) returns a decision dict {"rho", "length", ...} or None (no change). 6d's LLM adds fields
-    (label, reason), which are logged as given. A decision with rho outside [0, 1) or length < 1 is invalid and counts as no
-    change (plan §2). A boost replaces the base fade rate for `length` steps. During a boost PH is not fed and alarms are
-    ignored. At its end the base rate returns and PH restarts (Q5). After a no-change alarm, river restarts PH by itself.
+    PH watches NB1's surprise, reward minus the played arm's pre-update estimate, on every step (Q2). On an alarm (a "look"),
+    CONTROLLERS[controller](self) returns a decision dict or None (no change):
+      {"rho", "length"}  boost: replaces the base fade rate for `length` steps (rho in [0, 1), length >= 1, else no change);
+      {"recheck": n}     (6d) first look only: change nothing, pause PH, and look again (look 2) after n steps;
+      anything else      no change. Every other field (e.g. label, action, reason, summary) is logged as given.
+    During a boost or a recheck wait PH is not fed and alarms are ignored. At a boost's end the base rate returns and PH restarts
+    (Q5); after a final no-change on look 2 PH restarts too; after a no-change on look 1 river restarts PH by itself.
+    schedule_every > 0 (6d "-detector"): no PH; a look every schedule_every steps from a per-seed random first look in
+    [recent, recent + schedule_every), drawn from its own generator (seed, 6) so NB1's own random stream (self.rng) is untouched
+    and the LLM controller and -detector share NB1's exploration draws; looks falling in a boost
+    or a recheck wait are skipped and counted. Every step's (arm, reward, estimate) is kept for summary() (the LLM's input).
+    6e: a decision may also carry {"gamma", "gamma_length"}: NB1's exploration rate is raised for that many steps through the
+    same boost path (rho kept unless the decision sets it), so the alarm is paused and PH restarts after; _calm() restores gamma.
+    While gamma is raised, Eq. 1's 1/P weight is held at its base-gamma value (E12). The summary adds `explored_share` (played
+    arm != greedy) to summary() (E10); it is on for the 6e menus ("explore", "noforget").
+    6g (plan phase-6g-category-check.md R10, R11): first_wait > 0 = an alarm starts a wait of that many steps (own countdown
+    wait_at, PH not fed), then look 1; the alarm's own step is logged as alarm_at (= step when first_wait is 0). The check
+    action is a recheck with gamma raised for its wait (6e's path); `explored_share` is on for the "check" menu too.
     theta_0 never changes. The controller is named by a string and the boost is a param, so both are in the saved-run key.
+    save_surprise (Forest plan): diagnostics also hold the per-step surprise, for the alarm calibration and the spike check.
+    warmup (Forest plan, user Nov 22): PH is not fed during the first `warmup` steps (0 = as before: MIND unchanged).
     """
 
     def __init__(self, n_actions, rho=1e-5, threshold=50.0, controller="rule", boost_rho=1 / 20_000, boost_length=20_000,
-                 **kw):
+                 schedule_every=0, llm=None, recent=3_000, before=20_000, min_plays=30, recheck_after=3_000,
+                 explore_gamma=0.2, gamma=0.005, save_surprise=False, warmup=0, first_wait=0, **kw):
         self.base_rho, self.threshold, self.controller = rho, threshold, controller
+        self.save_surprise, self.warmup, self.first_wait = save_surprise, warmup, first_wait
         self.boost_rho, self.boost_length = boost_rho, boost_length
-        super().__init__(n_actions, rho=rho, **kw)
+        # 6d windows (D7) and recheck wait (D6); set in configs/phase6d_*.yaml
+        self.RECENT, self.BEFORE, self.MIN_PLAYS, self.RECHECK_AFTER = recent, before, min_plays, recheck_after
+        self.explore = bool(llm) and llm.get("menu", "base") in ("explore", "noforget", "check")  # 6e/6g menus: explored_share in the summary (E10)
+        self.explore_gamma, self.base_gamma = explore_gamma, gamma  # 6e E3
+        self.schedule_every, self.llm = schedule_every, llm  # llm: {model, effort, prompt, cache} for the "llm" controller
+        super().__init__(n_actions, rho=rho, gamma=gamma, **kw)
 
     def _init_state(self):
         super()._init_state()
-        self.alarms = []  # one dict per alarm: {"step", **decision} ({"step"} alone = no change)
+        self.alarms = []  # one dict per look: {"step", "look", **decision}
+        self._arm, self._rew, self._est, self._exp = array("b"), array("b"), array("f"), array("b")
+        self.look, self.recheck_at, self.prev, self.skipped = 1, 0, None, 0
+        self.wait_at, self.alarm_at = 0, 0  # 6g: first-look wait countdown; step the current alarm fired
+        every = self.schedule_every
+        # first look at a per-seed random step in [recent, recent + every): never on a near-empty window
+        self.next_look = self.RECENT + int(np.random.default_rng([self.seed, 6]).integers(every)) if every else 0
         self._calm()
 
     def _calm(self):
         """Base fade rate, no boost, a fresh PH."""
-        self.rho, self.boost_end, self.ph = self.base_rho, 0, make_detector(self.threshold)
+        self.rho, self.gamma, self.boost_end, self.ph = self.base_rho, self.base_gamma, 0, make_detector(self.threshold)
 
     def update(self, context, action, reward, candidates=None):
-        surprise = float(reward - self._o[0, action])  # cached by select: the estimate before this update
+        est = float(self._o[0, action])  # cached by select: the estimate before this update
+        self._arm.append(action), self._rew.append(int(reward)), self._est.append(est), self._exp.append(action != self._greedy)
         super().update(context, action, reward)  # NB1 step, then the fade at the current rho; t += 1
-        if self.boost_end:
-            if self.t >= self.boost_end:
-                self._calm()
-            return
-        self.ph.update(surprise)
-        if self.ph.drift_detected:
-            d = CONTROLLERS[self.controller](self)
-            if not (d and 0 <= d.get("rho", -1) < 1 and int(d.get("length", 0)) >= 1):
-                d = None
-            self.alarms.append({"step": self.t, **(d or {})})
-            if d:
-                self.rho, self.boost_end = d["rho"], self.t + int(d["length"])
+        busy = self.boost_end or self.recheck_at or self.wait_at  # read before _calm(): the boost's last step is not fed to PH (as 6c)
+        if self.boost_end and self.t >= self.boost_end:
+            self._calm()
+        if self.recheck_at and self.t >= self.recheck_at:
+            self.recheck_at = 0
+            return self._decide(2)
+        if self.wait_at and self.t >= self.wait_at:  # 6g: the first look comes first_wait steps after the alarm
+            self.wait_at = 0
+            return self._decide(1)
+        if self.schedule_every:
+            if self.t >= self.next_look:
+                self.next_look += self.schedule_every
+                if busy:
+                    self.skipped += 1
+                else:
+                    self.alarm_at = self.t
+                    self._decide(1)
+        elif not busy and self.t > self.warmup:  # Forest: PH ignores NB1's start-up learning (warmup steps)
+            self.ph.update(reward - est)
+            if self.ph.drift_detected:
+                self.alarm_at = self.t
+                if self.first_wait:
+                    self.wait_at = self.t + self.first_wait
+                else:
+                    self._decide(1)
+
+    def _p_greedy(self, action):
+        if self.gamma == self.base_gamma:
+            return self.last_probs[action]
+        k = np.count_nonzero(self.last_probs)  # available arms this step
+        return self.base_gamma / k + (1 - self.base_gamma)  # E12: as if gamma were at its base value (egreedy's order)
+
+    def _decide(self, look):
+        self.look = look
+        d = CONTROLLERS[self.controller](self) or {}
+        entry = {"step": self.t, "look": look, "alarm_at": self.alarm_at,
+                 **{k: v for k, v in d.items() if k not in ("rho", "length", "recheck", "gamma", "gamma_length")}}
+        rc = "recheck" in d
+        rechecking = rc and look == 1  # a recheck on look 2 is invalid = no change
+        if rechecking:
+            self.recheck_at = self.t + int(d["recheck"])
+        elif 0 <= d.get("rho", -1) < 1 and int(d.get("length", 0)) >= 1:
+            self.rho, self.boost_end = d["rho"], self.t + int(d["length"])
+            entry.update(rho=d["rho"], length=int(d["length"]))
+        if not (rc and look == 2) and 0 <= d.get("gamma", -1) <= 1 and int(d.get("gamma_length", 0)) >= 1:
+            self.gamma, self.boost_end = d["gamma"], max(self.boost_end, self.t + int(d["gamma_length"]))  # 6e: boost path
+            entry.update(gamma=d["gamma"])
+        if not rechecking:
+            if look == 2 and not self.boost_end:
+                self.ph = make_detector(self.threshold)  # final no-change after a recheck: PH restarts
+            applied = "rho" in entry or "gamma" in entry
+            action = d.get("action", "boost") if applied else "no_change"  # as applied
+            if "gamma" in entry and d.get("explore_more"):
+                action += " + explore_more"
+            bef = np.frombuffer(self._rew, np.int8)[self.windows()[1]]
+            self.prev = {"step": self.t, "action": action, "before": bef.mean() if len(bef) else np.nan}
+        self.alarms.append(entry)
+
+    def windows(self):
+        """(recent, before) slices of the per-step arrays: the last 3k steps and the 20k before them (shorter early on)."""
+        t = len(self._rew)
+        r0 = max(0, t - self.RECENT)
+        return slice(r0, t), slice(max(0, r0 - self.BEFORE), r0)
+
+    def surprises(self, start=0):
+        return np.frombuffer(self._rew, np.int8)[start:] - np.frombuffer(self._est, np.float32)[start:].astype(float)
+
+    def summary(self):
+        """The LLM's JSON input (plan phase-6d §6). No step number, no category names; arms are arm_0 .. arm_{K-1}."""
+        t, (rec, bef) = self.t, self.windows()
+        s0 = bef.start  # only the last RECENT + BEFORE steps are needed (plus the history mean below)
+        rec, bef = slice(rec.start - s0, rec.stop - s0), slice(0, bef.stop - s0)
+        arm = np.frombuffer(self._arm, np.int8)[s0:]
+        rew = np.frombuffer(self._rew, np.int8)[s0:].astype(float)
+        est = np.frombuffer(self._est, np.float32)[s0:].astype(float)
+        sur = rew - est
+
+        def r3(x):
+            return round(float(x), 3) if np.isfinite(x) else None
+
+        def both(v, on=None):  # {"recent", "before"} means of v, optionally only on the steps where `on` is True
+            out = {}
+            for k, sl in (("recent", rec), ("before", bef)):
+                x = v[sl] if on is None else v[sl][on[sl]]
+                out[k] = r3(x.mean()) if len(x) else None
+            return out
+
+        n_r, n_b = np.bincount(arm[rec], minlength=self.n_actions), np.bincount(arm[bef], minlength=self.n_actions)
+        rows, worse = [], 0
+        for k in np.flatnonzero(n_r >= self.MIN_PLAYS):
+            on = arm == k
+            worse += worse_by_2se(sur[rec][on[rec]], sur[bef][on[bef]])
+            rows.append({"arm": f"arm_{k}",
+                         "play_share": {"recent": r3(n_r[k] / n_r.sum()), "before": r3(n_b[k] / n_b.sum()) if n_b.sum() else None},
+                         "click_rate": both(rew, on), "estimate": both(est, on)})
+        history = None
+        if self.prev:  # same keys in alarm and schedule mode; the prompt calls it the previous alarm / check
+            rew_all = np.frombuffer(self._rew, np.int8)
+            history = {"steps_since_previous": t - self.prev["step"], "last_action": self.prev["action"],
+                       "click_rate_change_since_previous": r3(rew_all[self.prev["step"]:].mean() - self.prev["before"])
+                       if t > self.prev["step"] else None}
+        out = {"look": self.look, "click_rate": both(rew), "mean_surprise": both(sur),
+               "arms_played_enough": len(rows), "arms_worse": int(worse), "arms": rows, "history": history}
+        if self.explore:  # 6e E10: share of random exploration plays (played arm != greedy)
+            out["explored_share"] = both(np.frombuffer(self._exp, np.int8)[s0:].astype(float))
+        return out
 
     def diagnostics(self):
         get = lambda k, fill, dt: np.array([a.get(k, fill) for a in self.alarms], dtype=dt)  # noqa: E731
-        return {**super().diagnostics(), "alarm_steps": get("step", 0, np.int64),
+        return {**super().diagnostics(), "alarm_steps": get("step", 0, np.int64), "alarm_at": get("alarm_at", 0, np.int64),
                 "alarm_rho": get("rho", np.nan, np.float64),  # NaN = no change
-                "alarm_length": get("length", 0, np.int64)}
+                "alarm_length": get("length", 0, np.int64),
+                "alarm_look": get("look", 1, np.int64), "alarm_action": get("action", "", str),
+                "alarm_label": get("label", "", str), "alarm_reason": get("reason", "", str),
+                "alarm_summary": get("summary", "", str), "alarm_gamma": get("gamma", np.nan, np.float64),
+                "skipped_looks": np.int64(self.skipped),
+                **({"surprise": self.surprises().astype(np.float32)} if self.save_surprise else {})}
 
 
 class _Committee(Bandit):

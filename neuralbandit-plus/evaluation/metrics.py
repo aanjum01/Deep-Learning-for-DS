@@ -107,3 +107,33 @@ def beaten_windows(pts, candidates, targets):
     beat it under tradeoff_beats. pts: label -> (per-seed E3 click rate, per-seed mean clicks lost per shift)."""
     return {name: [c for c in candidates if all(tradeoff_beats(*pts[c], *pts[w]) for w in ws)]
             for name, ws in targets.items()}
+
+
+def paired_clear(a, b):
+    """Seed-paired comparison (plan forest-full-model F9): +1 if mean(a - b) > 2 SE of the paired differences, -1 if
+    < -2 SE, else 0."""
+    d = np.asarray(a, float) - np.asarray(b, float)
+    return int(np.sign(d.mean())) if abs(d.mean()) > two_se(d) else 0
+
+
+def paired_verdict(lost_a, lost_b, total_a, total_b):
+    """Forest F10 claim 2: the Phase 5d rule (adapts_better, kept unchanged for MIND's pre-registered verdicts), seed-paired. "better" = A loses clearly fewer answers AND has
+    no clear drop in total correct answers in the window; fewer lost but clearly fewer total = "trades performance for
+    robustness"; clearly more lost = "worse"; else "no clear difference"."""
+    lost = paired_clear(lost_b, lost_a)  # +1: A loses fewer
+    if lost == 1:
+        return "trades performance for robustness" if paired_clear(total_a, total_b) == -1 else "better"
+    return "worse" if lost == -1 else "no clear difference"
+
+
+def rough_recovery(curve, drift, end, w=10_000, points=0.02):
+    """Rough Phase 4 measure (RESEARCH_LOG §6, Nov 15; plan forest-full-model F8) on a seed-averaged reward curve: steps from
+    `drift` until the w-step trailing mean is back within `points` of the mean of the 100k steps before the drift, after
+    first falling below; 0 if it never falls below in [drift, end); None if not back before `end`."""
+    ref = np.mean(curve[drift - 100_000:drift]) - points
+    seg = trailing_mean(curve, w)[drift:end]
+    below = np.flatnonzero(seg < ref)
+    if not len(below):
+        return 0
+    back = np.flatnonzero(seg[below[0]:] >= ref)
+    return int(below[0] + back[0]) if len(back) else None

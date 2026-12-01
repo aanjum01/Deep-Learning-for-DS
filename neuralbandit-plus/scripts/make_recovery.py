@@ -1,4 +1,4 @@
-"""Recovery after planted shifts (plan phase-5d.md §3, §6): python scripts/make_recovery.py {trial|e4|forest|trial_6a|e4_6a|forest_6a|trial_6b|e4_6b|e4_6b_off|trial_6b2|e4_6b2|trial_6c|e4_6c}
+"""Recovery after planted shifts (plan phase-5d.md §3, §6): python scripts/make_recovery.py {trial|e4|forest|trial_6a|e4_6a|forest_6a|trial_6b|e4_6b|e4_6b_off|trial_6b2|e4_6b2|trial_6c|e4_6c|trial_6d|e4_6d|trial_6e|e4_6e}
 
 Pairs each shifted run with its no-shift twin (same algorithm, same seed) from results/raw/:
   trial  : phase5d_trial vs phase5d_trial_noshift (MIND-small, seed 100, shifts 50k/100k/150k, 50k windows)
@@ -11,7 +11,11 @@ phase6a_trial_noshift). Phase 6b setups add NB1-SW (plan phase-6b.md): e4_6b = e
 NB1-SW_W493k_off + the 8 NB1-Fade rates (phase6b2_mind_e4 vs phase6b2_mind_e3), trial_6b2 = NB1-Fade_20k only
 (phase6b2_trial vs phase6b2_trial_noshift). Phase 6c (plan phase-6c.md): e4_6c = e4 + slow fade 1/987k + NB1-Ctrl_A/B
 (phase6c_mind_e4 vs phase6c_mind_e3), trial_6c = fade 1/100k + NB1-Ctrl_A/B (phase6c_trial vs phase6c_trial_noshift); e4_6b2 also writes {fig}_fade_vs_windows.png, results/phase6b2_tradeoff.csv and
-results/phase6b2_decision.csv (the pre-registered trade-off rule). An algorithm with any diverged run is skipped with a printed note. MIND setups with NeuralUCB also
+results/phase6b2_decision.csv (the pre-registered trade-off rule).
+Phase 6d (plan phase-6d.md): e4_6d = e4_6c + NB1-Ctrl_BR, NB1-LLM_C (phase6d_mind_e4/e3) + NB1-LLM_noDetector (phase6d_detector_e4/e3);
+trial_6d = fade 1/100k + NB1-Ctrl_BR, NB1-LLM_C (phase6d_trial vs phase6d_trial_noshift).
+Phase 6e (plan phase-6e.md): e4_6e = e4_6d + NB1-LLM_Explore, NB1-LLM_NoForget (phase6e_mind_e4/e3); trial_6e = trial_6d + those two (phase6e_trial vs phase6e_trial_noshift).
+An algorithm with any diverged run is skipped with a printed note. MIND setups with NeuralUCB also
 write results/figures/{fig}_exploration.png (NeuralUCB's exploration rate and bonus, shifted vs no-shift twin).
 Per algorithm x shift: clicks lost per seed (mean ± std; the deciding number), total shifted-run clicks in the
 window, and on the seed-averaged 10k-trailing curves: entered-at, adaptation time (duration, since shift; a lower
@@ -33,8 +37,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from evaluation.environments import day_starts, load_mind  # noqa: E402
-from evaluation.metrics import (adapts_better, clicks_lost, cumulative_regret, recovery, beaten_windows, two_se,  # noqa: E402
-                                trailing_mean, trap_blocks)
+from evaluation.metrics import (adapts_better, clicks_lost, cumulative_regret, paired_clear, paired_verdict, recovery,  # noqa: E402
+                                beaten_windows, rough_recovery, two_se, trailing_mean, trap_blocks)
 
 W = 10_000
 MIND = ["Random", "Popularity", "LinUCB", "NB1", "NB2", "NB3"]
@@ -42,7 +46,13 @@ SW = [f"NB1-SW_W{w}" for w in ("10k", "20k", "50k", "99k", "197k", "493k", "987k
 OFF = "NB1-SW_W493k_off"  # reset-timing check (RESEARCH_LOG §6)
 FADE = [f"NB1-Fade_{r}" for r in ("10k", "20k", "50k", "100k", "99k", "197k", "493k", "987k")]  # Phase 6b2
 CTRL = ["NB1-Ctrl_A", "NB1-Ctrl_B"]  # Phase 6c: slow fade + PH alarm + rule (plan phase-6c.md)
-LEARNERS = ["LinUCB", "NB1", "NB2", "NB3", "NeuralUCB", *SW, OFF, *FADE, *CTRL]
+CTRL6D = ["NB1-Ctrl_BR", "NB1-LLM_C"]  # Phase 6d (plan phase-6d.md)
+CTRL6E = ["NB1-LLM_Explore", "NB1-LLM_NoForget"]  # Phase 6e (plan phase-6e.md)
+CTRL6G = ["NB1-LLM_Wait", "NB1-LLM_Check"]  # Phase 6g (plan phase-6g-category-check.md)
+NODET = "NB1-LLM_noDetector"
+STATIONARY = {1: "clear gain", 0: "no clear difference", -1: "clear drop"}  # Forest claim 3 wording (plan F10)
+FOREST_FADE = [f"NB1-Fade_{r}" for r in ("250k", "500k", "1M")]  # Forest base-fade candidates (plan forest-full-model F2)
+LEARNERS = ["LinUCB", "NB1", "NB2", "NB3", "NeuralUCB", *SW, OFF, *FADE, *FOREST_FADE, *CTRL, *CTRL6D, *CTRL6E, NODET, *CTRL6G]
 REFERENCE = ("Random", "Popularity")  # dashed lines: not learners
 FOREST_PHASE = {"Random": "phase2", "LinUCB": "phase2", "NB1": "phase3", "NB2": "phase4", "NB3": "phase4"}
 SETUPS = {  # dirs[label] = (shifted run dir, no-shift twin dir) under results/raw/
@@ -80,8 +90,50 @@ SETUPS["e4_6c"] = {**SETUPS["e4"], "dirs": {**SETUPS["e4"]["dirs"], "NB1-Fade_98
                    "config": "phase6c_mind_e4", "stem": "phase6c_mind_e4", "fig": "mind_e4_6c"}
 SETUPS["trial_6c"] = {**SETUPS["trial"], "dirs": {l: ("phase6c_trial", "phase6c_trial_noshift") for l in ["NB1-Fade_100k", *CTRL]},
                       "config": "phase6c_trial", "stem": "phase6c_trial", "fig": "mind_trial_6c"}
+SETUPS["e4_6d"] = {**SETUPS["e4_6c"], "dirs": {**SETUPS["e4_6c"]["dirs"], **{l: ("phase6d_mind_e4", "phase6d_mind_e3") for l in CTRL6D},
+                                              NODET: ("phase6d_detector_e4", "phase6d_detector_e3")},
+                   "config": "phase6d_mind_e4", "stem": "phase6d_mind_e4", "fig": "mind_e4_6d"}
+SETUPS["trial_6d"] = {**SETUPS["trial"], "dirs": {"NB1-Fade_100k": ("phase6c_trial", "phase6c_trial_noshift"),
+                                                **{l: ("phase6d_trial", "phase6d_trial_noshift") for l in CTRL6D}},
+                      "config": "phase6d_trial", "stem": "phase6d_trial", "fig": "mind_trial_6d"}
+SETUPS["e4_6e"] = {**SETUPS["e4_6d"], "dirs": {**SETUPS["e4_6d"]["dirs"], **{l: ("phase6e_mind_e4", "phase6e_mind_e3") for l in CTRL6E}},
+                   "config": "phase6e_mind_e4", "stem": "phase6e_mind_e4", "fig": "mind_e4_6e"}
+SETUPS["trial_6e"] = {**SETUPS["trial_6d"], "dirs": {**SETUPS["trial_6d"]["dirs"], **{l: ("phase6e_trial", "phase6e_trial_noshift") for l in CTRL6E}},
+                      "config": "phase6e_trial", "stem": "phase6e_trial", "fig": "mind_trial_6e"}
+
+def config_labels(name):
+    """Labels of a config's algorithms, [] if the config does not exist yet (Forest: written after calibration)."""
+    path = ROOT / f"configs/{name}.yaml"
+    return [a["label"] for a in yaml.safe_load(open(path))["algorithms"]] if path.exists() else []
+
+
+# Forest Cover, the full model (plan forest-full-model.md): 5 versions vs the saved baselines; rehearsal = seed 100, 100k drifts
+SETUPS["forest_full"] = {**SETUPS["forest"], "dirs": {**SETUPS["forest"]["dirs"], **{l: ("forest_full_drift", "forest_full_stationary")
+                                                                                 for l in config_labels("forest_full_drift")}},
+                         "config": "forest_full_drift", "stem": "forest_full_e2", "fig": "forest_full_e2",
+                         "title": "Forest Cover E2, full model", "claims": True}
+SETUPS["forest_full_trial"] = dict(dirs={l: ("forest_full_trial", "forest_full_trial_noshift") for l in config_labels("forest_full_trial")},
+                                  seeds=[100], config="forest_full_trial", length=100_000, stem="forest_full_trial",
+                                  fig="forest_full_trial", title="Forest Cover rehearsal")
+# Phase 6g (plan phase-6g-category-check.md): 6 versions on fresh seeds 10-19, every one paired E4 vs E3 in phase6g_mind_{e4,e3}
+SETUPS["e4_6g"] = {**SETUPS["e4"], "dirs": {l: ("phase6g_mind_e4", "phase6g_mind_e3") for l in config_labels("phase6g_mind_e4")},
+                   "seeds": list(range(10, 20)), "config": "phase6g_mind_e4", "stem": "phase6g_mind_e4", "fig": "mind_e4_6g"}
+SETUPS["trial_6g"] = {**SETUPS["trial"], "dirs": {l: ("phase6g_trial", "phase6g_trial_noshift") for l in config_labels("phase6g_trial")},
+                      "config": "phase6g_trial", "stem": "phase6g_trial", "fig": "mind_trial_6g"}
+# 6g Forest (Forest execution plan, Nov 23; R9: only the 6g runs, seeds 10-19, no merge with the seeds 0-9 baselines)
+SETUPS["forest_6g"] = {**SETUPS["forest"], "dirs": {l: ("phase6g_forest_drift", "phase6g_forest_stationary")
+                                                    for l in config_labels("phase6g_forest_drift")},
+                       "seeds": list(range(10, 20)), "config": "phase6g_forest_drift", "stem": "phase6g_forest_e2",
+                       "fig": "phase6g_forest_e2", "title": "Forest Cover E2, 6g"}
+SETUPS["forest_6g_trial"] = {**SETUPS["forest_full_trial"], "dirs": {l: ("phase6g_forest_trial", "phase6g_forest_trial_noshift")
+                                                                    for l in config_labels("phase6g_forest_trial")},
+                             "config": "phase6g_forest_trial", "stem": "phase6g_forest_trial", "fig": "phase6g_forest_trial"}
 S = SETUPS[sys.argv[1]]
 labels, seeds = list(S["dirs"]), S["seeds"]
+missing = [l for l in labels if not all((ROOT / f"results/raw/{d}/{l}_seed{s}.npz").exists() for d in S["dirs"][l] for s in seeds)]
+if missing:  # not run yet (e.g. 6d's -detector before its runs): report the rest
+    print("skipped, runs not found:", missing)
+    labels = [l for l in labels if l not in missing]
 cfg = yaml.safe_load(open(ROOT / f"configs/{S['config']}.yaml"))  # schedule from the config (CLAUDE.md: settings in configs/)
 shifts = cfg.get("shifts") or list(range(cfg["drift_every"], cfg["steps"], cfg["drift_every"]))
 
@@ -259,3 +311,37 @@ if sys.argv[1] == "e4_6b2":  # matched fade vs window rows: NB1 black, window or
         {"candidates": "placebo_ok", "window": "NB1 beats < 2 small windows", "beaten": n_nb1 < 2, "decides": True}])])
     res.to_csv(ROOT / "results/phase6b2_decision.csv", index=False)
     print(res.to_string(index=False))
+
+if S.get("claims"):  # Forest: rough Phase 4 measure (F8) and the seed-paired claims table (F9, F10)
+    curves = {l: np.mean([runs[l, s][0][:end] for s in seeds], 0) for l in labels}  # seed-mean drift-run curves
+    pd.DataFrame([{"algorithm": l, "drift": k + 1, "rough_steps": rough_recovery(curves[l], sh, nxt)}
+                  for l in labels for k, (sh, nxt) in enumerate(zip(shifts, bounds))]
+                 ).to_csv(ROOT / f"results/{S['stem']}_rough.csv", index=False)  # None = not back before the next drift
+    fade = next((l for l in labels if l.startswith("NB1-Fade")), None)
+    llm, rules = "NB1-LLM_C", [l for l in labels if l.startswith("NB1-Ctrl")]
+    if fade is None or llm not in labels:
+        print("claims table skipped: the slow-fade or full-model runs are missing")
+        sys.exit()
+    ctrl = [*rules, llm]
+    pairs = ([("1 forgetting alone", fade, "NB1")] + [("2 beats the paper's methods", llm, b) for b in ("NB1", "NB2", "NB3", "LinUCB")]
+             + [("3 stationary cost", a, b) for a in [fade, *ctrl] for b in ("NB1", fade) if a != b]
+             + [("4 the LLM helps", llm, r) for r in rules] + [("controller helps", c, fade) for c in ctrl]
+             + [("5 descriptive", "NB1-Ctrl_A", "NB1-Ctrl_B"), ("5 descriptive", "NB1-Ctrl_B", "NB1-Ctrl_BR")])
+    acc = {l: np.array([runs[l, s][1][:end].mean() for s in seeds]) for l in labels}  # whole-run stationary accuracy
+    rows = []
+    for q, a, b in pairs:
+        if a not in labels or b not in labels:
+            continue
+        d = acc[a] - acc[b]
+        rows.append({"question": q, "A": a, "B": b, "drift": "stationary", "acc_diff": d.mean(), "acc_2se": two_se(d),
+                     "verdict": STATIONARY[paired_clear(acc[a], acc[b])]})
+        for k in range(len(shifts)):
+            (la, ta), (lb, tb) = per_seed[a, k], per_seed[b, k]
+            dl, dt = np.subtract(la, lb, dtype=float), np.subtract(ta, tb, dtype=float)
+            rows.append({"question": q, "A": a, "B": b, "drift": k + 1, "lost_diff": dl.mean(), "lost_2se": two_se(dl),
+                         "total_diff": dt.mean(), "total_2se": two_se(dt), "verdict": paired_verdict(la, lb, ta, tb)})
+    paired = pd.DataFrame(rows)[["question", "A", "B", "drift", "lost_diff", "lost_2se", "total_diff", "total_2se",
+                                 "acc_diff", "acc_2se", "verdict"]]
+    paired.to_csv(ROOT / f"results/{S['stem']}_paired.csv", index=False)
+    with pd.option_context("display.width", 220, "display.max_rows", 300):
+        print(paired.round(4).to_string(index=False))
