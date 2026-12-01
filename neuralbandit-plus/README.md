@@ -79,7 +79,6 @@ Requirements: Python 3.11 and [uv](https://github.com/astral-sh/uv).
 uv venv --python 3.11
 source .venv/bin/activate
 uv pip install -r requirements.txt
-pytest                      # unit tests
 ```
 
 No API key is needed to reproduce the results: every LLM answer is cached in `results/llm_cache/`, and runs replay from it. A key (`export ANTHROPIC_API_KEY=...`) is only needed to ask the LLM new questions.
@@ -97,6 +96,7 @@ No API key is needed to reproduce the results: every LLM answer is cached in `re
 python scripts/preprocess_forest_cover.py        # downloads Forest Cover via scikit-learn if needed
 python scripts/download_mind.py --size small     # and --size large (~635 MB)
 python scripts/preprocess_mind.py --size small   # and --size large (removes MIND-small's users)
+pytest                                           # unit tests (the Forest Cover tests need the data above; MIND tests are skipped without MIND)
 ```
 
 MIND is used under the Microsoft Research License (research use only). The data is not redistributed in this repository, so the scripts above download it.
