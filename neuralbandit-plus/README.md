@@ -169,6 +169,7 @@ python scripts/make_paper.py all
 - Seeds: 0–9 for the main results and ablations; 10–19 for the LLM follow-up. Settings were tuned on separate seeds (100 and up); the only tuning numbers in the paper are NeuralUCB's (§4.1 and §9).
 - The LLM is pinned to `claude-haiku-5-5` (effort high), and its prompts are frozen in `llm/prompts/`. Asked the same 20 cached questions again, it gave the same action 19 times.
 - Run times: about 3 minutes per MIND run for NB1, 5.4–6.8 minutes with the LLM controller, about 50 minutes for NB2 and NB3.
+- This project was developed with the help of Claude Code (Anthropic), with the professor's permission. [`CLAUDE.md`](CLAUDE.md) holds the working instructions it followed (sourcing and verification rules, scope decisions); every result, citation and paper change was reviewed and approved by the author.
 - Every decision, result and dead end is logged with its date in [`paper/RESEARCH_LOG.md`](paper/RESEARCH_LOG.md); every reference and every claim about another paper is checked in [`paper/REFERENCES_VERIFICATION.md`](paper/REFERENCES_VERIFICATION.md).
 
 ### Implementation notes on the original paper
