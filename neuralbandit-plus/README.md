@@ -3,7 +3,7 @@
 Final project for **Deep Learning for Data Science** (Columbia University, Fall 2026).
 Author: Ahad Anjum Sadaqat
 
-**Paper:** [`paper/NeuralBandit____Drift_Adaptive_Neural_Contextual_Bandits_with_Gradual_Forgetting_and_an_LLM_Controller.pdf`](paper/NeuralBandit____Drift_Adaptive_Neural_Contextual_Bandits_with_Gradual_Forgetting_and_an_LLM_Controller.pdf) (ACM format; LaTeX source in [`paper/latex/`](paper/latex/))
+**Paper:** [`paper/NeuralBandit++.pdf`](paper/NeuralBandit%2B%2B.pdf) (ACM format; LaTeX source in [`paper/latex/`](paper/latex/))
 
 ---
 
