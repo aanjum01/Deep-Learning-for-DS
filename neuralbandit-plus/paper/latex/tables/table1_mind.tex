@@ -1,0 +1,16 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Version & Lost, shift 1 & Lost, shift 2 & Lost, shift 3 & Normal week (\%) & Recovery (k steps) & Pays off at $\geq$ (per 1M steps) \\
+\midrule
+NB1 & 3,443 & 5,544 & 6,180 & 45.97 & 56 & – \\
+NB2 & 3,129 & 6,017 & 6,515 & 45.62$^\dagger$ & 60 & never \\
+NB3 & 3,186 & 14,238$^\dagger$ & 13,894$^\dagger$ & 43.57$^\dagger$ & 108 & never \\
+LinUCB & $-$2,546$^\dagger$ & 24,288$^\dagger$ & 29,487$^\dagger$ & 44.72$^\dagger$ & 157 & never \\
+Slow fade & 2,552$^\dagger$ & 3,171$^\dagger$ & 3,794$^\dagger$ & 45.97 & 23 & 0.05 \\
+Boost every alarm & 1,932$^\dagger$ & 3,195$^\dagger$ & 1,884$^\dagger$ & 45.74$^\dagger$ & 16 & 0.85 \\
+Wait-and-recheck rule & 2,424$^\dagger$ & 2,467$^\dagger$ & 3,180$^\dagger$ & 45.87$^\dagger$ & 17 & 0.42 \\
+Full model (LLM) & 2,087$^\dagger$ & 2,760$^\dagger$ & 2,965$^\dagger$ & 45.88$^\dagger$ & 19 & 0.38 \\
+\bottomrule
+\end{tabular}
+% MIND, seeds 0-9. Lost = clicks lost in the 500k steps after each shift; normal week = real-week click rate. Pays off at = changes per 1M steps above which the version beats NB1.
+% † = clearly different from NB1 (seed-paired).

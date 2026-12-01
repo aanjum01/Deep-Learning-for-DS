@@ -1,0 +1,225 @@
+%% NeuralBandit++ -- ACM sigconf. Built Nov 28 from paper/review/full-paper.md and paper/CAPTIONS.md.
+%% From here on, this file is the paper's source text.
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage{adjustbox}
+\settopmatter{printfolios=true}
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{2}\setcounter{totalnumber}{4}
+
+\begin{document}
+
+\title{NeuralBandit++: Drift-Adaptive Neural Contextual Bandits with Gradual Forgetting and an LLM Controller}
+
+\author{Ahad Anjum Sadaqat}
+\affiliation{%
+  \institution{Columbia University}
+  \city{New York}
+  \state{NY}
+  \country{USA}}
+
+\begin{abstract}
+News recommenders must adapt when user preferences change. The neural contextual bandits of Allesiardo et al. adapt by continuing to learn, and in our replication their simplest method, NB1, recovers more slowly after each change. We present NeuralBandit++, which adds three parts to NB1: gradual forgetting that pulls its weights back toward their initial values, a Page-Hinkley alarm on its prediction errors, and an LLM controller (Claude Haiku 5.5) that decides at each alarm whether NB1 should forget faster for a while. We compare it with NB1, NB2, NB3, and LinUCB on the Forest Cover benchmark and on Microsoft's MIND dataset, using both a real week of clicks and the same week with sudden shifts planted at known times. On MIND, we also test each part with ablations. NeuralBandit++ loses fewer clicks and correct answers than NB1 after every change on both datasets. On MIND, it halves NB1's click loss at shifts 2 and 3, and on Forest, NB1 loses 2.3 and 3.0 times as many correct answers as NeuralBandit++ at drifts 2 and 3. Forgetting does most of this work. On MIND, the alarm and controller pay off over forgetting alone only at about three changes a week. On Forest, forgetting costs about one point of accuracy when nothing changes. The LLM controller matched a simple wait-and-recheck rule and was slightly ahead only on new seeds. More seeds, larger models, and better prompts may show whether an LLM can judge changes better.
+\end{abstract}
+
+\keywords{contextual bandits, concept drift, neural networks, continual learning, LLM controller}
+
+\maketitle
+
+\section{Introduction}\label{sec:1}
+
+A news site must choose what to show each visitor before it knows what they will click. A contextual bandit picks an action, here a news category, for each visitor based on what it knows about them. It learns only whether that category was clicked, so it must balance repeating what worked against trying something else. What users click also shifts. In the MIND news dataset \cite{wu2020mind}, the share of impressions with a sports click rises from 13\% on Nov 10 to 25\% on Nov 11 and falls back to 12\% by Nov 13. A bandit has to react to lasting changes, where its old favorite is no longer the best choice, without overreacting to passing spikes like this one. The NeuralBandit methods of Allesiardo et al.\ \cite{allesiardo2014} use small neural networks to learn the chance of a reward for each choice. Allesiardo et al.\ argue that NB1, their simplest method, adapts to change by continuing to learn \cite[p.~4]{allesiardo2014}. NB1 has no way to detect a change, and in our replication it recovers more slowly after each successive change (\S\ref{sec:3.2}). We set out to improve these neural bandits after drift: our extension, NeuralBandit++, aims to make NB1, the best baseline on news data (\S\ref{sec:5}), lose fewer clicks after a change without losing clicks when nothing changes.
+
+To do this, we add gradual forgetting, an alarm that watches NB1's prediction errors, and a controller that decides at each alarm whether NB1 should forget faster for a while; together we call this the full model (\S\ref{sec:4}). The hard part is telling a passing news spike from a lasting change. We decided to use an LLM to make that call and compared it with simple rules. Our contributions are: (1) a replication of the Forest Cover results of Allesiardo et al.\ \cite{allesiardo2014}, adding NB1 under drift; (2) a change test on real news, using MIND's real week and planted shifts that relabel the categories at known times; (3) the full model, with ablations of each piece on MIND and of forgetting and the controller on Forest Cover; and (4) a controlled test of the LLM controller against simple rules, with a follow-up on new seeds. Our full model loses clearly less reward (in a seed-paired test, \S\ref{sec:3.3}) than NB1 after every change on both datasets, and forgetting does most of that work. On MIND, the alarm and controller save more clicks at each change but cost clicks in a normal week. On top of forgetting, they pay off only at about three changes a week. Forgetting alone comes closest to our goal, at little cost in a normal week. On Forest Cover, forgetting costs about one point of accuracy when nothing changes. The LLM is never clearly different from a simple wait-and-recheck rule, except on new MIND seeds, where it was clearly ahead at shift 3 and in normal weeks.
+
+\section{Background and Related Work}\label{sec:2}
+
+We build on the neural bandits of Allesiardo et al.\ \cite{allesiardo2014}. NB1 has one small neural network per arm, each with one hidden layer, predicting that arm's reward. It plays the arm with the highest prediction, or a random arm with probability $\gamma = 0.005$ ($\varepsilon$-greedy exploration; its training rule is in \S\ref{sec:4.1}). NB2 builds 15 NB1 models, one per combination of 5 hidden-layer sizes and 3 learning rates. One EXP3 bandit, a standard method for rewards that may change arbitrarily over time \cite[p.~4]{allesiardo2014}, picks which model acts at each step. NB3 has one EXP3 per arm, so each arm can rely on a different model.
+
+Garivier and Moulines \cite{garivier2011upper} analyze two upper-confidence-bound (UCB) methods for bandits without context that keep only recent rewards (sliding window) or weight them by age (discounting), with the window or discount fixed in advance. For linear bandits, Cheung et al.\ \cite{cheung2019learning} let EXP3 tune the window length from the rewards during the run. Both forget stored reward statistics. Our learner forgets in its network weights, and faster when an alarm fires and the controller judges the change lasting (\S\ref{sec:4.2}--\S\ref{sec:4.4}).
+
+Dohare et al.\ \cite{dohare2024loss} show that neural networks trained on a changing stream gradually lose the ability to learn new things, a general reason to let a network forget. \S\ref{sec:4.1}--\S\ref{sec:4.2} give the reason specific to NB1.
+
+Krishnamurthy et al.\ \cite{krishnamurthy2024explore} tested LLMs as the bandit itself, choosing arms, in simple bandits without context. Every setup but one failed to explore reliably; the one that worked was GPT-4 with a hint to explore, step-by-step reasoning, and the history summarized as per-arm play counts and average rewards. Our LLM never chooses arms. At each alarm, it only decides whether and how hard NB1 should forget, reading a per-arm summary table of recent and earlier click rates (\S\ref{sec:4.4}).
+
+\section{Replication and Data}\label{sec:3}
+
+\subsection{Datasets}\label{sec:3.1}
+
+We use MIND \cite{wu2020mind}, Microsoft's news-click data, as our main dataset. Sixteen news categories appear in impressions, and each becomes an arm. The reward is 1 if the user clicked any shown article in that category. Only categories shown in that impression can be picked, and the context summarizes the user's past clicks by category. We tune on MIND-small and report on MIND-large without MIND-small's users, 2.27M impressions. Each run takes a random 90\% of users (2.04M steps, one week of news) in one chronological pass. Unlike Forest Cover, MIND's real week already has natural changes (\S\ref{sec:1}). We run two experiments on MIND: one with the real week as is, and one with planted shifts, three shifts at 300k, 1M, and 1.5M. We relabel the arms, so everything a learner learned about each arm suddenly applies to a different category. We do this because the real week has no known moment of change, and planting gives us exact change times.
+
+Forest Cover (Forest for short) is the benchmark of Allesiardo et al.\ \cite{allesiardo2014}. Its seven classes are used as arms, with reward 1 for the correct class, over 2.25M steps. We also run two experiments here: without drift and with the original drift, where the class labels rotate every 500k steps. This benchmark lets us replicate the paper's results and test whether our method carries over.
+
+\subsection{Replication}\label{sec:3.2}
+
+Figure~\ref{fig:1} shows cumulative regret ($\Sigma(0.93 - \text{reward})$, against the 93\% offline reference \cite{allesiardo2014}) on Forest Cover with and without drift. LinUCB \cite{li2010contextual} is our classical baseline. Every NeuralBandit ends far below Random (a uniformly random arm). NB1 and NB2 end below LinUCB with and without drift. NB3 beats LinUCB only under drift. Without drift, it ends above LinUCB because it learns more slowly, catching up only near the end, even though its accuracy over the last 100k steps (the measure reported in \cite{allesiardo2014}) is similar to LinUCB's. LinUCB and NB3 match the reported results \cite[p.~6]{allesiardo2014} (ours vs.\ reported: LinUCB 71.9\% vs.\ 72\%, NB3 72.5\% vs.\ 73\%). NB2 scores higher than reported (80.8\% vs.\ 76\%). Under drift, our NB2 ends below NB3, the reverse of the reported order. NB1 performs best without drift (82.0\%), but under drift its error rate over each 500k-step period nearly doubles, from 25\% before the first drift (a period that includes start-up learning) to 49\% after the third. NB2 stays roughly flat (26\% to 29\%), possibly because its committee can switch to a better-suited model. Even the committee methods, NB2 and NB3, ``need between 75.000 and 350.000 [steps] in the worst case to stabilize at each drift'' \cite[p.~7]{allesiardo2014}. Slow recovery after drift is the gap we target.
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_replication_regret}
+  \caption{Replication on Forest Cover: cumulative regret, mean over seeds 0--9, band $\pm$ 1 SD; dotted lines mark drifts. In the original figure \cite{allesiardo2014}, NB2 and NB3 also end far below Random (it does not plot NB1).}
+  \Description{Cumulative regret curves on Forest Cover without and with drift.}
+  \label{fig:1}
+\end{figure}
+
+\subsection{Measures}\label{sec:3.3}
+
+Inspired by Shaker and Hüllermeier's recovery analysis \cite{shaker2015recovery}, which compares a drifting run with runs on unchanged data, we judge a version after a change by comparing it with the same seed's run without the change. \emph{Adapting faster} has two measures. \emph{Lost} is the number of clicks (MIND) or correct answers (Forest Cover) a version loses in the 500k steps after a change; lower is better. On MIND every impression has a click, so the best choice always earns 1. The clicks lost are then the extra dynamic regret \cite{cheung2019learning} a change causes. \emph{Recovery time} is the number of steps from the start of the dip until the 10-seed mean curve is back above 95\% of the no-change run for 10k steps. This adapts Shaker and Hüllermeier's duration measure. \emph{Without losing clicks} is measured by the \emph{normal-week reward}: the click rate on the real week, or, on Forest Cover, the accuracy without drift, which measures the adaptation cost in normal time. Together, they give a break-even point: a version \emph{pays off at} $n$ changes per 1M steps, where $n$ is the reward it gives up per 1M normal steps divided by the reward it saves per change, both against NB1. With more changes than that, it beats NB1 overall. A \emph{clear difference} means the mean of the 10 seed-paired differences is more than 2 standard errors from zero. We compare versions on the same seed, which fixes the user sample, their order, and the starting weights. Results use seeds 0--9 unless stated otherwise.
+
+\section{Methodology}\label{sec:4}
+
+NeuralBandit++ has three parts (Fig.~\ref{fig:2}): NB1, whose weights fade slowly back toward their initial values; a Page-Hinkley alarm on NB1's prediction errors; and a controller that decides at each alarm whether NB1 should forget faster for a while.
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_architecture}
+  \caption{NeuralBandit++.}
+  \Description{Diagram of NeuralBandit++: NB1, the fade, the alarm and the controller.}
+  \label{fig:2}
+\end{figure}
+
+\subsection{Base Learner}\label{sec:4.1}
+
+Our proposal aimed to replace the fixed exploration rate of NeuralBandit \cite{allesiardo2014} with NeuralUCB \cite{zhou2020neural}, which explores where its network is uncertain. Zhou et al.\ argue it is more effective than NeuralBandit's $\varepsilon$-greedy exploration, and it carries a near-$\sqrt{T}$ regret guarantee, meaning regret grows roughly with the square root of the number of steps $T$. However, that guarantee assumes a fixed reward function and says nothing about drift, the setting we target.
+
+Once built and tuned on MIND-small, NeuralUCB had a lower click rate than NB1: 41.7\% vs.\ 44.6\% (LinUCB 43.7\%), and NeuralUCB had a higher training cost. We switched to NB1 because it was the best baseline on MIND (Table~\ref{tab:1}: 45.97\%), and it was about 16 times faster to run than NB2 and NB3.
+
+NB1 trains each arm's network only when that arm was the greedy choice and was played (Eq.~1 of Allesiardo et al.\ \cite[p.~4]{allesiardo2014} as printed; their Algorithm 1 prints a different rule). As a result, exploration plays never correct the other arms' outdated estimates. NB1 therefore notices that a neglected arm has become better only after its favorite's estimate falls below that arm's outdated one, unless its weights are made to forget.
+
+\subsection{Forgetting}\label{sec:4.2}
+
+To address this limitation, our proposal planned a sliding window \cite{gama2014} as NB1's way to forget. NB1 keeps only its last $W$ steps, and every $W/5$ steps, it replaces each network with a fresh one retrained on that window. Small windows recovered quickly after a shift but gave up 2--3 points of normal-week click rate (Fig.~\ref{fig:a}), and the outcome depended strongly on where the rebuilds happened to fall relative to the data. The sliding window also allowed the dead-arm trap. A rebuild could leave an arm's network with its output weight and hidden unit near zero, so its output sat at sigmoid(0) = 0.5, above every trained arm. Its gradient was near zero, so it was never corrected. With the largest window (987k), 7 of 10 runs fell close to Random's click rate (as low as 20.6\%) until the next rebuild.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/appendix_window_vs_fade}
+  \caption{Sliding window vs.\ gradual forgetting on MIND (seeds 0--9); each point is one window length or fade time scale (k steps); clicks lost are the mean of shifts 1--3. Windows above 99k are left out because the dead-arm trap distorts their losses; a negative loss means the window's no-shift run did worse in those 500k steps.}
+  \Description{Clicks lost per shift against normal-week click rate for windows and fades.}
+  \label{fig:a}
+\end{figure}
+
+We decided to test gradual forgetting based on Kumar et al.'s L2 Init \cite{kumar2024}, a penalty that pulls a network's weights toward their initial values $\theta_0$ at every gradient step. Because NB1 trains only the greedy arm, we apply this pull to every arm's network at every step:
+\begin{equation}\label{eq:fade}
+  \theta \leftarrow \theta - \rho(\theta - \theta_0).
+\end{equation}
+Here $\rho$ is the fade rate. Unlike regular L2 regularization, which pulls toward zero, L2 Init pulls toward the initial weights. This works for NB1 because untrained networks predict 0.51, above the favorite's estimate (0.46), while the other arms it shows sit far lower (0.19). Fading lifts arms that nothing has reinforced lately until they outrank the favorite and get retried. Raising the exploration rate cannot do this (\S\ref{sec:4.1}), so the full model keeps NB1's fixed exploration rate ($\gamma = 0.005$). On MIND, a fixed slow rate, $\rho = 1/987$k (the \emph{slow fade}, the slowest rate we tried, Fig.~\ref{fig:a}), keeps NB1's normal-week click rate (no clear difference), loses 37\% fewer clicks per shift (Table~\ref{tab:1}), and never traps. Gradual forgetting better met our goal, and we use it in our full model.
+
+\begin{table*}[t]
+  \caption{MIND, seeds 0--9; measures as in \S\ref{sec:3.3}, recovery averaged over shifts 1--3. $^\dagger$ = clearly different from NB1. LinUCB's $-$2,546 at shift 1 is an artifact: its no-shift run handled a natural news spike badly in that window.}
+  \label{tab:1}
+  \small
+  \begin{adjustbox}{max width=\textwidth}
+  \input{tables/table1_mind}
+  \end{adjustbox}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_after_a_change}
+  \caption{After a change: each version's 10k-step moving average with the change divided by the same seeds' average without it (seeds 0--9; 1.0 = no damage; dotted line = 0.95, the recovery level). A ratio below 1 before a change is damage left from the previous change.}
+  \Description{Reward ratio after each change on MIND and Forest Cover.}
+  \label{fig:3}
+\end{figure*}
+
+\subsection{The Alarm}\label{sec:4.3}
+
+Gradual forgetting runs at every step, but after a real change, NB1 should fade faster for a while. To find such changes, we use a Page-Hinkley test \cite{gama2014,page1954}. It watches NB1's surprise, which is the reward minus NB1's own estimate for the arm it played ($r_t - \hat{r}_{a_t}$). When tastes change, the favorite's clicks fall below what NB1 expects, so the surprise drops. Page-Hinkley keeps a running sum of how far the surprise falls below its running mean, minus a small tolerance at each step, and raises an alarm when the sum rises more than a threshold $\lambda$ above its lowest value. We use the one-sided version, which detects only drops. We set $\lambda = 90.9$ on MIND-small so that fading faster after every alarm would be active for at most 30\% of the steps of a run without planted shifts. We use it unchanged on our main dataset, MIND-large.
+
+\subsection{The Controller}\label{sec:4.4}
+
+Calling the LLM at every step would be too slow and costly, so the controller is called only at an alarm. With the alarm, the LLM is called 21.5 times per MIND week on average (29.5 with planted shifts), counting rechecks, taking about 6 seconds and costing \$0.0007 per call; all our LLM calls together cost \$3.46, and a full MIND run takes 5.4 to 6.8 minutes, against 3.1 for plain NB1. The question is when to act. On MIND, news has natural churn, so NB1's predictions also go wrong in weeks without planted shifts. In a calm check (MIND-small, no planted shifts), about half of the natural alarms came with no drop in clicks, and where clicks did drop, they recovered within 15k steps (median about 5k). Fading faster during such a drop throws away knowledge that was still true.
+
+We decided to let an LLM controller, Claude Haiku 5.5,\footnote{API model \texttt{claude-haiku-5-5}, effort high; every answer is cached in our repository.} judge whether a change is lasting and how fast to fade. An LLM can weigh several signals at once (how many arms dropped, how far, and whether the drop follows a recent alarm), which a single threshold cannot. At each alarm, it is given three things: a summary of how broad and how large the drop is, a per-arm table comparing the last 3k steps with the 20k before, and the previous alarm. The LLM never sees the step number, category names, the dataset, or when shifts happen. It returns a label (lasting, short-lived, or unsure) and one action from a fixed menu: no change; fading faster ($\rho = 1/10$k for 10k steps, 1/20k for 20k steps, or 1/50k for 50k steps); or looking again in 3k steps (once). The recheck option lets the LLM see whether a drop persists before acting. The prompt was fixed before the main runs and is published in our repository.\footnote{Code, configs, prompts and results: \url{https://github.com/aanjum01/Deep-Learning-for-DS} (folder \texttt{neuralbandit-plus}).} We compare the LLM controller with two rules that use the same alarm: boost every alarm (fade at 1/20k for 20k steps after every alarm) and a wait-and-recheck rule (wait 3k steps, then fade faster only if the drop in NB1's surprise persists). We added the wait-and-recheck rule so we could separate the LLM's judgment from the benefit of waiting.
+
+\begin{table*}[t]
+  \caption{Forest Cover, seeds 0--9; as Table~\ref{tab:1}, with lost in thousands of correct answers and no drift = whole-run accuracy without drift. $>$X = not back by the end of the window at one or more drifts (a lower bound). Drift 4 is left out: only 250k steps remain.}
+  \label{tab:2}
+  \small
+  \begin{adjustbox}{max width=\textwidth}
+  \input{tables/table2_forest}
+  \end{adjustbox}
+\end{table*}
+
+\section{MIND Results}\label{sec:5}
+
+On the real week (no planted shifts), NB1 has the highest click rate (45.97\%); the full model gives up 0.09 points (45.88\%), a clear difference, and is still above NB2 (45.62\%), LinUCB (44.72\%), and NB3 (43.57\%). Every learner beats Random (20.4\%) and a hindsight rule that always shows the category with the highest click share over the week (37.2\%).
+
+With planted shifts, NB1 and LinUCB lose more at each successive shift. NB1 loses 3,443, 5,544, and 6,180 clicks at shifts 1--3 (Table~\ref{tab:1}). NB2 behaves similarly, while NB3 and LinUCB lose far more at shifts 2 and 3. The full model loses fewer at every shift: 2,087, 2,760, and 2,965 clicks, about half of NB1's at shifts 2 and 3. It recovers in 10k, 11k, and 37k steps, whereas NB1 takes 11k, 45k, and 113k (Table~\ref{tab:1} gives the averages; NB2 also takes over 100k at shift 3); in Fig.~\ref{fig:3} its dips at shifts 2 and 3 are shallower and close sooner.
+
+
+
+The full model also loses clearly fewer clicks than NB2 at every shift. Against NB1, it gives up 1,908 clicks over the real week but saves 2,452 clicks per shift on average (1,356--3,215 across shifts). It would therefore pay off against NB1 if shifts happen more often than once every 1.29 weeks (0.38 per 1M steps, Table~\ref{tab:1}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_ablations}
+  \caption{What each piece contributes (MIND, seeds 0--9): clicks saved per shift (mean of shifts 1--3) and clicks lost in a normal week by the first-named version against the second, seed-paired.}
+  \Description{Bar chart of clicks saved per shift and clicks lost in a normal week for each ablation.}
+  \label{fig:4}
+\end{figure}
+
+\section{Ablations}\label{sec:6}
+
+Each ablation compares two versions seed by seed on MIND, on the real week and the planted shifts (Fig.~\ref{fig:4}). Five comparisons are shown in Fig.~\ref{fig:4}: slow fade vs.\ plain NB1 (forgetting); the full model vs.\ the same LLM looking on a fixed timer, with the same average number of LLM looks, 13 per run, not counting rechecks (the alarm); the full model vs.\ slow fade alone (the alarm and controller); the LLM vs.\ the wait-and-recheck rule (the LLM's judgment); and the full model vs.\ one whose LLM may also raise NB1's exploration rate ($\gamma$ from 0.005 to 0.2) for a while. A sixth removes forgetting.
+
+
+Figure~\ref{fig:4} shows that forgetting does most of the work, saving 1,883 clicks per shift over NB1, with no clear cost in normal weeks. Removing forgetting is the largest loss: a version with no fade, whose LLM can only raise exploration, loses 4,005 more clicks per shift than the version that may also raise exploration but keeps the fade (clear at every shift), and is worse than plain NB1 at every shift (6,214, 7,168, and 7,555 clicks lost; not shown in Fig.~\ref{fig:4}). Running the LLM on a timer instead of the alarm shows what the alarm adds: on a timer, the LLM rarely fades faster, losing 486 more clicks per shift but saving 1,601 in a normal week. Adding the alarm and controller on top of the slow fade saves 569 more clicks per shift, but loses 1,723 clicks in a normal week, since on the real week every alarm comes from natural churn; against the slow fade, they pay off only at 1.48 shifts per 1M steps, about three per week. The choice of controller sets this trade-off (Table~\ref{tab:1}). Boost every alarm loses the fewest clicks at shift 3 but costs the most in normal weeks of the three controllers (it pays off at 0.85 shifts per 1M steps against NB1), while the wait-and-recheck rule (0.42) and the full model (0.38) sit between it and the slow fade (0.05). On these seeds, the LLM's judgment adds nothing clear over the wait-and-recheck rule. Extra exploration loses 370 more clicks per shift, since the extra random plays cost clicks and NB1 does not learn from them.
+
+\begin{table*}[t]
+  \caption{The LLM versions compared (MIND, new seeds 10--19): each cell is the version minus the one it is against, mean $\pm$ 2 SE; bold = clearly different. Negative lost = fewer clicks lost; positive normal week = higher click rate (points).}
+  \label{tab:3}
+  \small
+  \begin{adjustbox}{max width=\textwidth}
+  \input{tables/table3_improved_llm}
+  \end{adjustbox}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig5_per_change_losses}
+  \caption{The LLM versions and the rule on new seeds 10--19: losses per change, one dot per seed and change 1--3; line = mean.}
+  \Description{Per-seed losses per change for the LLM versions and the rule.}
+  \label{fig:5}
+\end{figure*}
+
+\section{Forest Cover Results}\label{sec:7}
+
+We ran our full model on Forest with the same design as on MIND. We also ran the slow fade, boost every alarm, and the wait-and-recheck rule (Table~\ref{tab:2}). Our settings were chosen on Forest without drift, on separate tuning seeds: slow fade 1/1M and alarm threshold $\lambda = 30.2$. The alarm also ignores the first 23k steps. Without this, NB1's start-up learning set off a false alarm early in every Forest run. The 23k steps also fill the LLM's 3k and 20k windows. The LLM used the same prompt reworded for classification, also fixed before the runs.
+
+
+Without drift, every version that forgets is less accurate than NB1: 78.05\% vs.\ 79.19\% ($-$1.14 points, clear), and 76.47\% for boost every alarm. The rule and the LLM never faded faster without drift, so this cost is all the slow fade's. Slow fade trails by 0.06 points in the first 250k steps and by 1.86 in the last 250k, while NB1 keeps improving from 72.6\% in the first 250k steps to 81.9\% in the last.
+
+Our full model loses fewer correct answers than NB1 at every drift (23.5k, 47.4k, and 50.5k vs.\ 38.3k, 109.9k, and 152.9k; NB1 loses 2.3$\times$ as many at drift 2 and 3.0$\times$ as many at drift 3), and NB1 is not back within 500k steps after any drift (Table~\ref{tab:2}). Most of this saving comes from forgetting: against the slow fade, the full model's extra saving is clear only at drift 1 (11.0k fewer answers lost). In Fig.~\ref{fig:3}, NB1 stalls at 75.6\% and 65.1\% of its no-drift accuracy after drifts 2 and 3, while the full model and NB2 climb back above 90\%. The full model pays off once drifts happen more often than 0.19 per 1M steps (against NB1; our runs drift 2 times per 1M steps). NB2 comes close: it is clearly more accurate than the full model without drift and pays off sooner (0.16), but loses clearly more at drift 1 (31.2k vs.\ 23.5k) and about as many at drifts 2 and 3. Boost every alarm loses the fewest answers, about 19k per drift, and recovers in 105k steps.
+
+On Forest, the LLM acted less often than the rule, though the difference in answers lost is not clear. The alarm fires about 40 steps after a drift. The LLM's first look is therefore at a 3k-step window with about 99\% of it from before the drift. It answered ``no change'' at that look in 17 of the 40 drift windows (drifts 1--4). The LLM and the rule each faded faster within 3.5k steps in 23 of the 40 drifts, but the wait-and-recheck rule kept acting at later alarms and faded faster in 39 of the 40 drift windows, while the LLM did so in only 25. Of the LLM's 15 drifts with no faster fade, the two costliest lost 148.5k and 184.9k correct answers; the rule's single such drift lost 177.6k.
+
+\section{LLM Improvements}\label{sec:8}
+
+The LLM failed in two ways. On Forest, it looked too early after a drift and often answered ``no change'' (\S\ref{sec:7}), and on MIND, it faded faster after natural news alarms as well as after planted shifts, which cost clicks in normal weeks (\S\ref{sec:6}). We tried one fix for each. For Forest, \emph{the LLM looks later}: its first look comes 3k steps after the alarm instead of at it, so it no longer chooses whether to recheck after an early look; nothing else changes. For MIND, \emph{the LLM with category check} builds on this and adds one menu option: for 3k steps, NB1 picks a random arm 20\% of the time instead of 0.5\%, then the LLM looks again with more arms in its table (on tuning data without planted shifts or drift, a check raised the arms in the LLM's table from about 5 of 16 to 10 on MIND and from 4 of 7 to all 7 on Forest, at a cost of about 130 clicks and 365 correct answers per check). NB1 does not learn from these picks (\S\ref{sec:4.1}); they only inform the LLM. We designed both changes after seeing the results above. We tested both on both datasets with 10 new seeds (10--19), fixing four comparisons before the runs (four measures each on two datasets: 32 tests). Table~\ref{tab:3} also repeats the \S\ref{sec:6} comparison of the full model against the wait-and-recheck rule on the new seeds.
+
+
+On Forest, with looking later, the LLM's final answer (after any recheck) was ``no change'' after only 1 of 30 drifts, against 10 of 30 for the full model on the same seeds (14 of 30 on seeds 0--9, drifts 1--3; 4 of 30 with the category check). Every drift that cost over 150k answers followed a decision not to fade faster, and neither new version had such a drift (Fig.~\ref{fig:5}). The version with the check used the check after 21 of the 30 drifts and never in runs without drift. In those runs, no LLM version faded faster, so the controllers cost nothing beyond the slow fade. Still, none of these comparisons is clear on Forest: with 10 seeds, a single drift over 150k dominates some of the means, and the other differences are small. On these new seeds, against the slow fade, the full model's extra saving on Forest was clear at drift 2 (38.5k fewer answers lost).
+
+
+On MIND (Table~\ref{tab:3}), neither change beat the full model. Looking later is a trade-off: it keeps more clicks in normal weeks but loses more at every shift on average (clear only at shift 2), because it reacts later. The version with the check recognized planted shifts better: it called shift 3 lasting in 10 of 10 seeds, against 6 for looks later and 7 for the full model, though it used the check in only 5 of those 10 seeds. But it checked almost as often after natural news alarms (31\%) as after planted shifts (41\%), and it faded faster after 19\% of natural alarms, about as often as the full model (20\%) and against 8\% for looks later. Since most alarms are natural, the checks cost clicks. It had the lowest mean loss per shift on MIND (Fig.~\ref{fig:5}), but its edge over the full model is smaller than the spread between seeds at every shift, and at shift 2 it lost slightly more. It also kept fewer clicks in normal weeks (Table~\ref{tab:3}).
+
+On the new seeds, the full model is clearly ahead of the wait-and-recheck rule at shift 3 and in normal weeks, by a small margin (Table~\ref{tab:3}, repeat row); in a normal week it fades faster less often, 1.9 times per run against 2.4 for the rule. On seeds 0--9, the differences pointed the same way but were not clear (\S\ref{sec:6}). On the new seeds, the slow fade also had a small but clear normal-week cost against NB1, about 400 clicks per week.
+
+\section{Discussion, Limitations, and Conclusion}\label{sec:9}
+
+The central question for our paper is whether NB1 can lose fewer clicks after a change, and recover sooner, without losing clicks when nothing changes. On MIND, our full model loses fewer clicks than NB1 after every shift and its mean curve recovers sooner (Table~\ref{tab:1}), but it gives up 0.09 points of click rate in a normal week. That meets only the first half of the question. Most of its gains come from the slow fade alone, which loses far fewer clicks than NB1, with no clear normal-week cost on seeds 0--9 and a small one, about 400 clicks per week, on seeds 10--19 (\S\ref{sec:8}). The alarm and LLM controller save more clicks at each shift but lose clicks in normal weeks. Over the slow fade, they pay off only at about three shifts a week (\S\ref{sec:6}).
+
+On Forest, the full model loses fewer correct answers than NB1 after every drift (Table~\ref{tab:2}), but most of this comes from the slow fade; the controller's extra gain is clear at drift 1 on seeds 0--9 and at drift 2 on the new seeds 10--19. Without drift, NB1 keeps improving all run, and the slow fade costs 1.14 points: on Forest, forgetting has a measurable cost. On MIND, the same fade costs little in normal weeks, possibly because news naturally becomes stale over time.
+
+Most of the alarm's normal-week cost comes from fading faster after natural news alarms; since MIND has no change-free week, some of these may be real but short changes. We tested only one alarm, Page-Hinkley with one threshold per dataset. Other alarms or rules may lower this cost. We used Haiku 5.5 with one prompt style to keep cost low. When Claude Sonnet 5.5 re-answered 50 saved real-week alarms, it chose the same action in 35, mostly differing on whether to recheck. Larger models, models from other providers, or better prompts may judge alarms differently. Our two new LLM versions (\S\ref{sec:8}) came after the main results; their 32 pre-set tests gave 7 clear results, and one or two of those could be chance. We ran only part of the ablations on Forest (not the timer, extra-exploration, or no-fade versions). The clicks in MIND are logged, not from live users.
+
+We built the full model on NB1 (\S\ref{sec:4.1}). On Forest, NB2 alone came close to our full model (\S\ref{sec:7}). NeuralUCB carries a regret guarantee for unchanging data \cite{zhou2020neural}, which NB1 lacks \cite[p.~7]{allesiardo2014}, but it was only tried in short tuning runs, where it scored lower than NB1 on MIND-small (\S\ref{sec:4.1}) and on Forest without drift (about 68\% vs.\ 78\% after 500k steps). It was never compared in full. Building the full model on NB2 or NeuralUCB is future work. More seeds would help, since on Forest a few bad drifts move the averages strongly, and they would show whether the LLM's small edge over the wait-and-recheck rule on seeds 10--19 is real. The planted shifts are not real changes in user preferences; MIND's real week, with its natural changes, tests the method on real ones. Each planted shift also changes every arm at once, the largest possible change. For smaller real changes, the break-even points may be optimistic. We did not test smaller shifts, other timings, or a change to one topic (for example, within MIND's subcategories). Our runs cover one week; data spanning months could show slower, real changes in preferences.
+
+In conclusion, our full model loses clearly fewer clicks and correct answers than NB1 after a change on both datasets, mostly thanks to forgetting; its LLM controller matched a simple wait-and-recheck rule, at most slightly better.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

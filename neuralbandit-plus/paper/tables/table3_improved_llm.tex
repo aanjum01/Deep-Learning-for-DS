@@ -1,0 +1,13 @@
+\begin{tabular}{llrrrr}
+\toprule
+Version & Against & Lost, shift 1 & Lost, shift 2 & Lost, shift 3 & Normal week (points) \\
+\midrule
+LLM looks later & Full model & +27 $\pm$ 218 & \textbf{+345 $\pm$ 191} & +212 $\pm$ 485 & \textbf{+0.03 $\pm$ 0.02} \\
+LLM with category check & LLM looks later & $-$137 $\pm$ 354 & \textbf{$-$287 $\pm$ 181} & \textbf{$-$417 $\pm$ 368} & \textbf{$-$0.06 $\pm$ 0.02} \\
+LLM with category check & Wait-and-recheck rule & $-$251 $\pm$ 292 & +219 $\pm$ 233 & \textbf{$-$539 $\pm$ 189} & +0.00 $\pm$ 0.03 \\
+LLM with category check & Full model & $-$110 $\pm$ 319 & +58 $\pm$ 256 & $-$205 $\pm$ 208 & \textbf{$-$0.03 $\pm$ 0.02} \\
+Full model (repeat of §6) & Wait-and-recheck rule & $-$141 $\pm$ 218 & +162 $\pm$ 326 & \textbf{$-$334 $\pm$ 273} & \textbf{+0.04 $\pm$ 0.02} \\
+\bottomrule
+\end{tabular}
+% MIND, new seeds 10-19. Each cell = the version minus the one it is against, mean ± 2 SE; bold = clearly different (seed-paired). Lost: negative = fewer clicks lost. Normal week: positive = higher click rate.
+% Forest: no comparison was clearly different at any drift or without drift.
