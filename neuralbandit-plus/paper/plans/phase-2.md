@@ -52,7 +52,7 @@ reuses, and it gives the LinUCB line that NB2 must beat on Nov 18.
 **Source:** Li et al. 2010, arXiv:1003.0146v2 PDF (10 pp.; user-provided copy, Nov 15). Page numbers refer to that PDF.
 
 **Facts checked today (Nov 15):**
-- The 94 features have rank 82 (each one-hot group sums to 1, so a constant is already implied by the data). This matters for Q3.
+- The 94 features have rank 83 on all 581,012 rows (corrected Nov 23; each one-hot group sums to 1, so a constant is already implied by the data). This matters for Q3.
 - A first LinUCB timing on this machine: ~0.2 ms per step → ~8 min per 2.25M-step run on one core. 10 seeds × 2 panels ≈ 2.7 h on one core, ~20–30 min if seeds run in parallel. Random is near-instant.
 - Expected Random accuracy: 1/7 = 14.3%. Under a constant 0.93 reference, Random's regret grows ≈ 0.79 per step (≈ 1.8M at 2.25M steps) — consistent with Figure 1's Random line (~2M at the end of the axis).
 

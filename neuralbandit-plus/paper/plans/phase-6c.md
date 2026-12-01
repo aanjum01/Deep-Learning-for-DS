@@ -1,6 +1,6 @@
 # Phase 6c — Page-Hinkley alarm + rule-based controller (sets the fade boost; shares its interface with 6d's LLM)
 
-**Status: DONE (2026-11-19).** Results: RESEARCH_LOG §6 (Phase 6c). *Was:* **APPROVED (user, 2026-11-18), rev. 2.** Length menu (one memory length per boost rate) confirmed by the user. Written after the 6c/6d design discussion (Nov 18). Q1–Q10 decided;
+**Status: DONE (2026-11-19).** Results: RESEARCH_LOG §8, entries "Phase 6c results" (pointer at the top of §6). *Was:* **APPROVED (user, 2026-11-18), rev. 2.** Length menu (one memory length per boost rate) confirmed by the user. Written after the 6c/6d design discussion (Nov 18). Q1–Q10 decided;
 fresh-context review round 1 (R1–R7) applied (§8). No building before approval.
 Order: γ check → read Page 1954 → build → `/simplify` + `/code-review` → tests → measurement → thresholds (pre-registered) →
 rehearsal → **CHECKPOINT** → 40 MIND-large runs → outputs + report.
@@ -15,7 +15,7 @@ that 6d's LLM controller will reuse unchanged.
 |---|---|
 | Abstract: agents "monitor drift, decide how much old data to forget, and adjust exploration settings"; ablations "measure the value of each component" | Approved abstract (Oct 5) |
 | Rule-based counterpart isolates what the LLM adds ("LLM → rules" ablation) | Scope (Nov 13); professor, Nov 18 |
-| Fixed fades form a trade-off: slow 1/987k keeps NB1's clicks (45.96%) but loses 3,172 per shift; fast 1/20k loses 504 but costs 1.7 pts. A controller can try for both: slow when calm, fast after a drift | RESEARCH_LOG §6 (6b part 2) |
+| Fixed fades form a trade-off: slow 1/987k keeps NB1's clicks (45.965% vs NB1 45.974%) but loses 3,172 per shift; fast 1/20k loses 504 but costs 1.7 pts. A controller can try for both: slow when calm, fast after a drift | RESEARCH_LOG §6 (6b part 2) |
 | Detector = Page-Hinkley, not ADWIN: drops only; ADWIN's natural output is a window (rebuilds → dead-arm trap) | User, Nov 18 |
 | Tune only without planted shifts; paired E3 + E4 runs; shift times and category names never visible | Phase 5d Q10, R6 |
 
@@ -109,7 +109,7 @@ that 6d's LLM controller will reuse unchanged.
    lost per shift, adaptation time. Also: alarms and boosted share per run (→ C's and −detector's call budget), alarm positions vs
    the shifts and E3's natural jumps.
 5. **Docs:** RESEARCH_LOG (design, γ check, measurement, results), README §2 ("every N rounds" → event-triggered; "Page-Hinkley /
-   ADWIN" → Page-Hinkley) and §6, CLAUDE.md (6c description), REFERENCES_VERIFICATION (Page 1954, Gama PH, river).
+   ADWIN" → Page-Hinkley) and §6, CLAUDE.md (6c description), REFERENCES_VERIFICATION (Page 1954, Gama PH, river). *(Nov 20 audit: Page 1954 = R9 and Gama PH = R13 are logged; river is software, not a paper, so it is named in RESEARCH_LOG §8 and the paper's setup instead.)*
 
 ## 8. Decisions
 
@@ -145,11 +145,12 @@ that 6d's LLM controller will reuse unchanged.
   there differs from 10% / 30%, it is reported as is. No rescaling, and no look at MIND-large first.
 - **Measured (step 4–5, pre-registered):** λ_A = 219.9 (1 alarm, 9.6% boosted), λ_S = 90.9 (3 alarms, 29%), confirmed by real runs.
   **γ check (step 1):** no γ clearly beats 0.005 (γ = 0: +0.0005, within 2 × SE), so under R2 γ leaves C's menu.
+  *(Nov 20 audit, disclosure: that 2 × SE (0.0011) is the unpaired error bar. Seed-paired, as 6d/6e compare, γ = 0 is ahead on all 3 seeds (+0.054 / +0.066 / +0.048 points; 2 × SE ≈ 0.0001), i.e. clearly better by ≈ 0.05 points on MIND-small. Not rerun: γ stays 0.005 (the paper's value) and the paper states both error bars.)*
 - **R9 (user, Nov 18):** the γ result goes in the paper only (no separate note to the professor), worded precisely: fixed γ values
   were tested on calm data; because Eq. 1 never learns from exploration plays, raising γ after a drift cannot speed recovery either;
   re-exploration after drift comes from forgetting, so the controller adjusts only the fade rate.
 - **Noted for the paper (review):** PH compares with its running mean since the last reset, so some "false" alarms on E3 are real
-  natural events; the surprise is biased slightly negative (greedy picks favour over-estimated arms); the detection delay may eat
+  natural events; the surprise is biased slightly negative (greedy picks favour over-estimated arms) *(measured later: slightly positive, not negative — RESEARCH_LOG §8, "Phase 6c")*; the detection delay may eat
   the gain at shift 1, where NB1 already recovers in ≈ 11k steps.
 
 ## 9. Carried to 6d planning
