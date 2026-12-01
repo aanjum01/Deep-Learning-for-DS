@@ -1,0 +1,22 @@
+             mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                              
+NB1-Ctrl_BR     0.458739     1106156.3           0.470035          0.000754             7613.243903
+NB1-LLM_C       0.458809     1106013.9           0.469952          0.000819             6492.871457
+.venv/bin/python scripts/run_experiment.py --config  --jobs 8  3021.74s user 49.25s system 346% cpu 14:45.28 total
+E3 done
+             mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                              
+NB1-Ctrl_BR     0.454539     1114739.5           0.468432          0.000989             6561.521154
+NB1-LLM_C       0.454762     1114284.4           0.469281          0.000728             5244.188546
+.venv/bin/python scripts/run_experiment.py --config  --jobs 8  3060.73s user 54.82s system 284% cpu 18:15.41 total
+exit 0
+                    mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                     
+NB1-LLM_noDetector     0.459592     1104412.2           0.469893          0.000792             7065.857311
+.venv/bin/python scripts/run_experiment.py --config  --jobs 8  1439.45s user 30.09s system 276% cpu 8:51.66 total
+DET E3 done
+                    mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                     
+NB1-LLM_noDetector     0.454726     1114357.0           0.468023           0.00097             7276.504799
+.venv/bin/python scripts/run_experiment.py --config  --jobs 8  1458.56s user 29.01s system 281% cpu 8:48.37 total
+det exit 0

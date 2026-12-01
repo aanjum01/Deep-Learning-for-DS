@@ -1,0 +1,7 @@
+             mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                              
+NB1-Fade_1M     0.735905  77638.000000            0.76684               NaN             4605.913350
+NB1-Ctrl_A      0.735905  77638.000000            0.76684               NaN             4786.095574
+NB1-Ctrl_B      0.728193  80722.999999            0.75066               NaN             4636.635513
+NB1-Ctrl_BR     0.735905  77638.000000            0.76684               NaN             5848.520348
+NB1-LLM_C       0.735905  77638.000000            0.76684               NaN             5863.613719

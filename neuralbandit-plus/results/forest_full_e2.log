@@ -1,0 +1,161 @@
+/Users/aanjum/Desktop/M.S.DS Columbia/Fall 2026/Deep Learning/Deep-Learning-for-DS/neuralbandit-plus/scripts/make_recovery.py:182: UserWarning: Creating legend with loc="best" can be slow with large amounts of data.
+  fig.tight_layout()
+/Users/aanjum/Desktop/M.S.DS Columbia/Fall 2026/Deep Learning/Deep-Learning-for-DS/neuralbandit-plus/scripts/make_recovery.py:184: UserWarning: Creating legend with loc="best" can be slow with large amounts of data.
+  fig.savefig(ROOT / f"results/figures/{S['fig']}_recovery.png", dpi=150)
+  algorithm  shift             window  clicks_lost_mean  clicks_lost_std  shifted_clicks_mean  click_rate  entered_at  max_loss  recovered  duration  since_shift
+     Random      1  [500000, 1000000)              59.3          177.047              71337.2       0.143       1.000     0.034       True         0            0
+     Random      2 [1000000, 1500000)             -17.8          493.400              71467.4       0.143       1.026     0.043       True         0            0
+     Random      3 [1500000, 2000000)             156.2          224.779              71276.1       0.143       0.991     0.030       True         0            0
+     Random      4 [2000000, 2250000)             -92.0          171.684              35735.4       0.143       0.999     0.029       True         0            0
+     LinUCB      1  [500000, 1000000)          201349.0        11314.643             158406.3       0.317       1.000     0.824      False    499397       500000
+     LinUCB      2 [1000000, 1500000)          188378.7        33220.654             171422.2       0.343       0.812     0.887      False    500000       500000
+     LinUCB      3 [1500000, 2000000)          163041.1        59349.562             196845.4       0.394       0.740     0.839      False    500000       500000
+     LinUCB      4 [2000000, 2250000)          129658.3        19456.175              50316.0       0.201       0.741     0.874      False    250000       250000
+        NB1      1  [500000, 1000000)           38315.0        14040.507             356248.1       0.712       1.000     0.537      False    499379       500000
+        NB1      2 [1000000, 1500000)          109875.3        70582.044             292029.0       0.584       0.948     0.551      False    500000       500000
+        NB1      3 [1500000, 2000000)          152890.5        65555.084             253772.3       0.508       0.754     0.651      False    500000       500000
+        NB1      4 [2000000, 2250000)           77545.5        50377.693             127220.8       0.509       0.651     0.703      False    250000       250000
+        NB2      1  [500000, 1000000)           31189.2         9681.521             358855.2       0.718       1.000     0.467       True    220082       220692
+        NB2      2 [1000000, 1500000)           46049.9        14916.884             350898.7       0.702       0.968     0.546      False    499786       500000
+        NB2      3 [1500000, 2000000)           47391.3        13506.734             354231.4       0.708       0.942     0.527      False    500000       500000
+        NB2      4 [2000000, 2250000)           40726.4         6204.734             161216.3       0.645       0.938     0.554      False    250000       250000
+        NB3      1  [500000, 1000000)           40181.7         6559.452             305556.4       0.611       1.000     0.733       True    339066       339707
+        NB3      2 [1000000, 1500000)           48032.0        20863.672             303304.5       0.607       0.969     0.628       True    368530       368796
+        NB3      3 [1500000, 2000000)           48849.2        19010.254             309488.8       0.619       0.954     0.620       True    442987       443034
+        NB3      4 [2000000, 2250000)           33599.6         6319.404             147460.0       0.590       0.945     0.584      False    250000       250000
+NB1-Fade_1M      1  [500000, 1000000)           34461.8        12501.105             355841.9       0.712       1.000     0.539       True    247211       247846
+NB1-Fade_1M      2 [1000000, 1500000)           52636.9        25732.236             342336.8       0.685       0.973     0.537       True    375156       375436
+NB1-Fade_1M      3 [1500000, 2000000)           64961.0        55460.636             333064.4       0.666       0.958     0.539      False    499903       500000
+NB1-Fade_1M      4 [2000000, 2250000)           57504.8        34427.131             142613.4       0.570       0.909     0.580      False    250000       250000
+ NB1-Ctrl_A      1  [500000, 1000000)           23196.2         8631.212             366740.9       0.733       1.000     0.533       True    131221       131864
+ NB1-Ctrl_A      2 [1000000, 1500000)           24850.9         4712.222             368405.6       0.737       0.982     0.523       True    157600       158011
+ NB1-Ctrl_A      3 [1500000, 2000000)           26624.8         5668.743             367356.3       0.735       0.981     0.536       True    188866       189262
+ NB1-Ctrl_A      4 [2000000, 2250000)           21807.4         2104.922             176975.3       0.708       0.973     0.527      False    249703       250000
+ NB1-Ctrl_B      1  [500000, 1000000)           18700.8        11032.149             366044.5       0.732       1.000     0.527       True    103986       104656
+ NB1-Ctrl_B      2 [1000000, 1500000)           19450.3         6213.987             366656.8       0.733       0.994     0.528       True    125841       126394
+ NB1-Ctrl_B      3 [1500000, 2000000)           19068.6         4136.860             366893.1       0.734       1.002     0.513       True     86064        86790
+ NB1-Ctrl_B      4 [2000000, 2250000)           19154.4        12403.352             173409.0       0.694       0.980     0.520       True    152965       153360
+NB1-Ctrl_BR      1  [500000, 1000000)           23432.4         4295.454             366871.3       0.734       1.000     0.536       True    141098       141733
+NB1-Ctrl_BR      2 [1000000, 1500000)           29343.9         5689.434             365629.8       0.731       0.985     0.536       True    190075       190504
+NB1-Ctrl_BR      3 [1500000, 2000000)           48518.5        46058.367             349506.9       0.699       0.974     0.540      False    499690       500000
+NB1-Ctrl_BR      4 [2000000, 2250000)           24643.4         3636.455             175474.8       0.702       0.923     0.579      False    250000       250000
+  NB1-LLM_C      1  [500000, 1000000)           23455.6         4688.311             366848.1       0.734       1.000     0.536       True    158281       158916
+  NB1-LLM_C      2 [1000000, 1500000)           47377.3        40034.153             347596.4       0.695       0.986     0.536       True    396748       397198
+  NB1-LLM_C      3 [1500000, 2000000)           50497.1        48015.053             347528.3       0.695       0.967     0.542      False    499790       500000
+  NB1-LLM_C      4 [2000000, 2250000)           31057.2        11651.021             169061.0       0.676       0.917     0.571      False    250000       250000
+                   question           A           B      drift  lost_diff   lost_2se  total_diff  total_2se  acc_diff  acc_2se             verdict
+         1 forgetting alone NB1-Fade_1M         NB1 stationary        NaN        NaN         NaN        NaN   -0.0114   0.0013          clear drop
+         1 forgetting alone NB1-Fade_1M         NB1          1    -3853.2 14115.9539      -406.2 13773.8750       NaN      NaN no clear difference
+         1 forgetting alone NB1-Fade_1M         NB1          2   -57238.4 43463.7685     50307.8 43118.5235       NaN      NaN              better
+         1 forgetting alone NB1-Fade_1M         NB1          3   -87929.5 42602.1435     79292.1 42623.8783       NaN      NaN              better
+         1 forgetting alone NB1-Fade_1M         NB1          4   -20040.7 37972.7430     15392.6 37836.2204       NaN      NaN no clear difference
+2 beats the paper's methods   NB1-LLM_C         NB1 stationary        NaN        NaN         NaN        NaN   -0.0114   0.0013          clear drop
+2 beats the paper's methods   NB1-LLM_C         NB1          1   -14859.4 10349.9576     10600.0 10027.9326       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB1          2   -62498.0 45416.1193     55567.4 44918.9806       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB1          3  -102393.4 44986.6634     93756.0 44837.8402       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB1          4   -46488.3 33109.9824     41840.2 32939.5519       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB2 stationary        NaN        NaN         NaN        NaN   -0.0020   0.0016          clear drop
+2 beats the paper's methods   NB1-LLM_C         NB2          1    -7733.6  6403.1028      7992.9  6630.1231       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB2          2     1327.4 25163.3581     -3302.3 25197.2346       NaN      NaN no clear difference
+2 beats the paper's methods   NB1-LLM_C         NB2          3     3105.8 27220.9876     -6703.1 27158.7250       NaN      NaN no clear difference
+2 beats the paper's methods   NB1-LLM_C         NB2          4    -9669.2  5356.8462      7844.7  5255.6573       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB3 stationary        NaN        NaN         NaN        NaN    0.0838   0.0043          clear gain
+2 beats the paper's methods   NB1-LLM_C         NB3          1   -16726.1  3997.0104     61291.7  4704.9756       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C         NB3          2     -654.7 25533.8227     44291.9 24743.2570       NaN      NaN no clear difference
+2 beats the paper's methods   NB1-LLM_C         NB3          3     1647.9 33302.3864     38039.5 33214.3006       NaN      NaN no clear difference
+2 beats the paper's methods   NB1-LLM_C         NB3          4    -2542.4  8735.4428     21601.0  6440.0798       NaN      NaN no clear difference
+2 beats the paper's methods   NB1-LLM_C      LinUCB stationary        NaN        NaN         NaN        NaN    0.0614   0.0009          clear gain
+2 beats the paper's methods   NB1-LLM_C      LinUCB          1  -177893.4  8219.2372    208441.8  8099.5618       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C      LinUCB          2  -141001.4 38358.1051    176174.2 38291.6796       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C      LinUCB          3  -112544.0 50379.1607    150682.9 50039.9158       NaN      NaN              better
+2 beats the paper's methods   NB1-LLM_C      LinUCB          4   -98601.1 16312.8797    118745.0 16044.9362       NaN      NaN              better
+          3 stationary cost NB1-Fade_1M         NB1 stationary        NaN        NaN         NaN        NaN   -0.0114   0.0013          clear drop
+          3 stationary cost NB1-Fade_1M         NB1          1    -3853.2 14115.9539      -406.2 13773.8750       NaN      NaN no clear difference
+          3 stationary cost NB1-Fade_1M         NB1          2   -57238.4 43463.7685     50307.8 43118.5235       NaN      NaN              better
+          3 stationary cost NB1-Fade_1M         NB1          3   -87929.5 42602.1435     79292.1 42623.8783       NaN      NaN              better
+          3 stationary cost NB1-Fade_1M         NB1          4   -20040.7 37972.7430     15392.6 37836.2204       NaN      NaN no clear difference
+          3 stationary cost  NB1-Ctrl_A         NB1 stationary        NaN        NaN         NaN        NaN   -0.0148   0.0035          clear drop
+          3 stationary cost  NB1-Ctrl_A         NB1          1   -15118.8 10947.0774     10492.8 10565.8938       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A         NB1          2   -85024.4 43800.9661     76376.6 44055.1901       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A         NB1          3  -126265.7 41992.0612    113584.0 40845.5486       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A         NB1          4   -55738.1 31961.8358     49754.5 31474.3629       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A NB1-Fade_1M stationary        NaN        NaN         NaN        NaN   -0.0035   0.0030          clear drop
+          3 stationary cost  NB1-Ctrl_A NB1-Fade_1M          1   -11265.6  5318.6313     10899.0  5265.3763       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A NB1-Fade_1M          2   -27786.0 15575.2054     26068.8 15877.7387       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A NB1-Fade_1M          3   -38336.2 36958.4381     34291.9 36633.4270       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_A NB1-Fade_1M          4   -35697.4 22299.5880     34361.9 21987.2049       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B         NB1 stationary        NaN        NaN         NaN        NaN   -0.0272   0.0027          clear drop
+          3 stationary cost  NB1-Ctrl_B         NB1          1   -19614.2  9643.9258      9796.4 10253.2559       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B         NB1          2   -90425.0 43017.7097     74627.8 43132.1308       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B         NB1          3  -133821.9 41738.5810    113120.8 41095.6854       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B         NB1          4   -58391.1 32185.8830     46188.2 32109.7039       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B NB1-Fade_1M stationary        NaN        NaN         NaN        NaN   -0.0158   0.0033          clear drop
+          3 stationary cost  NB1-Ctrl_B NB1-Fade_1M          1   -15761.0  9193.0932     10202.6  7512.4604       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B NB1-Fade_1M          2   -33186.6 16149.1663     24320.0 16768.0918       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B NB1-Fade_1M          3   -45892.4 35526.9871     33828.7 36543.2152       NaN      NaN              better
+          3 stationary cost  NB1-Ctrl_B NB1-Fade_1M          4   -38350.4 25308.9314     30795.6 25748.0821       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR         NB1 stationary        NaN        NaN         NaN        NaN   -0.0114   0.0013          clear drop
+          3 stationary cost NB1-Ctrl_BR         NB1          1   -14882.6  7853.3391     10623.2  7626.7311       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR         NB1          2   -80531.4 44744.9883     73600.8 44242.0298       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR         NB1          3  -104372.0 38611.3242     95734.6 38366.7470       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR         NB1          4   -52902.1 30734.0829     48254.0 30546.8419       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR NB1-Fade_1M stationary        NaN        NaN         NaN        NaN    0.0000   0.0000 no clear difference
+          3 stationary cost NB1-Ctrl_BR NB1-Fade_1M          1   -11029.4  8536.9095     11029.4  8536.9095       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR NB1-Fade_1M          2   -23293.0 17038.1988     23293.0 17038.1988       NaN      NaN              better
+          3 stationary cost NB1-Ctrl_BR NB1-Fade_1M          3   -16442.5 24185.8725     16442.5 24185.8725       NaN      NaN no clear difference
+          3 stationary cost NB1-Ctrl_BR NB1-Fade_1M          4   -32861.4 20396.4412     32861.4 20396.4412       NaN      NaN              better
+          3 stationary cost   NB1-LLM_C         NB1 stationary        NaN        NaN         NaN        NaN   -0.0114   0.0013          clear drop
+          3 stationary cost   NB1-LLM_C         NB1          1   -14859.4 10349.9576     10600.0 10027.9326       NaN      NaN              better
+          3 stationary cost   NB1-LLM_C         NB1          2   -62498.0 45416.1193     55567.4 44918.9806       NaN      NaN              better
+          3 stationary cost   NB1-LLM_C         NB1          3  -102393.4 44986.6634     93756.0 44837.8402       NaN      NaN              better
+          3 stationary cost   NB1-LLM_C         NB1          4   -46488.3 33109.9824     41840.2 32939.5519       NaN      NaN              better
+          3 stationary cost   NB1-LLM_C NB1-Fade_1M stationary        NaN        NaN         NaN        NaN    0.0000   0.0000 no clear difference
+          3 stationary cost   NB1-LLM_C NB1-Fade_1M          1   -11006.2  9079.9036     11006.2  9079.9036       NaN      NaN              better
+          3 stationary cost   NB1-LLM_C NB1-Fade_1M          2    -5259.6 29447.6359      5259.6 29447.6359       NaN      NaN no clear difference
+          3 stationary cost   NB1-LLM_C NB1-Fade_1M          3   -14463.9 49826.7990     14463.9 49826.7990       NaN      NaN no clear difference
+          3 stationary cost   NB1-LLM_C NB1-Fade_1M          4   -26447.6 23110.2945     26447.6 23110.2945       NaN      NaN              better
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_A stationary        NaN        NaN         NaN        NaN    0.0035   0.0030          clear gain
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_A          1      259.4  6635.3720       107.2  6577.9119       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_A          2    22526.4 25022.7630    -20809.2 25352.1358       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_A          3    23872.3 29389.5391    -19828.0 28382.1310       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_A          4     9249.8  7945.8798     -7914.3  7561.8560       NaN      NaN               worse
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_B stationary        NaN        NaN         NaN        NaN    0.0158   0.0033          clear gain
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_B          1     4754.8  7999.7891       803.6  6780.6549       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_B          2    27927.0 25710.9098    -19060.4 24892.9688       NaN      NaN               worse
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_B          3    31428.5 29955.3071    -19364.8 29017.6888       NaN      NaN               worse
+            4 the LLM helps   NB1-LLM_C  NB1-Ctrl_B          4    11902.8  8504.9821     -4348.0  8708.0194       NaN      NaN               worse
+            4 the LLM helps   NB1-LLM_C NB1-Ctrl_BR stationary        NaN        NaN         NaN        NaN    0.0000   0.0000 no clear difference
+            4 the LLM helps   NB1-LLM_C NB1-Ctrl_BR          1       23.2  3832.9083       -23.2  3832.9083       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C NB1-Ctrl_BR          2    18033.4 26616.9961    -18033.4 26616.9961       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C NB1-Ctrl_BR          3     1978.6 42133.7973     -1978.6 42133.7973       NaN      NaN no clear difference
+            4 the LLM helps   NB1-LLM_C NB1-Ctrl_BR          4     6413.8  7894.6931     -6413.8  7894.6931       NaN      NaN no clear difference
+           controller helps  NB1-Ctrl_A NB1-Fade_1M stationary        NaN        NaN         NaN        NaN   -0.0035   0.0030          clear drop
+           controller helps  NB1-Ctrl_A NB1-Fade_1M          1   -11265.6  5318.6313     10899.0  5265.3763       NaN      NaN              better
+           controller helps  NB1-Ctrl_A NB1-Fade_1M          2   -27786.0 15575.2054     26068.8 15877.7387       NaN      NaN              better
+           controller helps  NB1-Ctrl_A NB1-Fade_1M          3   -38336.2 36958.4381     34291.9 36633.4270       NaN      NaN              better
+           controller helps  NB1-Ctrl_A NB1-Fade_1M          4   -35697.4 22299.5880     34361.9 21987.2049       NaN      NaN              better
+           controller helps  NB1-Ctrl_B NB1-Fade_1M stationary        NaN        NaN         NaN        NaN   -0.0158   0.0033          clear drop
+           controller helps  NB1-Ctrl_B NB1-Fade_1M          1   -15761.0  9193.0932     10202.6  7512.4604       NaN      NaN              better
+           controller helps  NB1-Ctrl_B NB1-Fade_1M          2   -33186.6 16149.1663     24320.0 16768.0918       NaN      NaN              better
+           controller helps  NB1-Ctrl_B NB1-Fade_1M          3   -45892.4 35526.9871     33828.7 36543.2152       NaN      NaN              better
+           controller helps  NB1-Ctrl_B NB1-Fade_1M          4   -38350.4 25308.9314     30795.6 25748.0821       NaN      NaN              better
+           controller helps NB1-Ctrl_BR NB1-Fade_1M stationary        NaN        NaN         NaN        NaN    0.0000   0.0000 no clear difference
+           controller helps NB1-Ctrl_BR NB1-Fade_1M          1   -11029.4  8536.9095     11029.4  8536.9095       NaN      NaN              better
+           controller helps NB1-Ctrl_BR NB1-Fade_1M          2   -23293.0 17038.1988     23293.0 17038.1988       NaN      NaN              better
+           controller helps NB1-Ctrl_BR NB1-Fade_1M          3   -16442.5 24185.8725     16442.5 24185.8725       NaN      NaN no clear difference
+           controller helps NB1-Ctrl_BR NB1-Fade_1M          4   -32861.4 20396.4412     32861.4 20396.4412       NaN      NaN              better
+           controller helps   NB1-LLM_C NB1-Fade_1M stationary        NaN        NaN         NaN        NaN    0.0000   0.0000 no clear difference
+           controller helps   NB1-LLM_C NB1-Fade_1M          1   -11006.2  9079.9036     11006.2  9079.9036       NaN      NaN              better
+           controller helps   NB1-LLM_C NB1-Fade_1M          2    -5259.6 29447.6359      5259.6 29447.6359       NaN      NaN no clear difference
+           controller helps   NB1-LLM_C NB1-Fade_1M          3   -14463.9 49826.7990     14463.9 49826.7990       NaN      NaN no clear difference
+           controller helps   NB1-LLM_C NB1-Fade_1M          4   -26447.6 23110.2945     26447.6 23110.2945       NaN      NaN              better
+              5 descriptive  NB1-Ctrl_A  NB1-Ctrl_B stationary        NaN        NaN         NaN        NaN    0.0124   0.0043          clear gain
+              5 descriptive  NB1-Ctrl_A  NB1-Ctrl_B          1     4495.4  5216.4565       696.4  3108.5786       NaN      NaN no clear difference
+              5 descriptive  NB1-Ctrl_A  NB1-Ctrl_B          2     5400.6  4406.4823      1748.8  2344.5064       NaN      NaN               worse
+              5 descriptive  NB1-Ctrl_A  NB1-Ctrl_B          3     7556.2  4249.5490       463.2  1373.5910       NaN      NaN               worse
+              5 descriptive  NB1-Ctrl_A  NB1-Ctrl_B          4     2653.0  8776.8799      3566.3  8935.3329       NaN      NaN no clear difference
+              5 descriptive  NB1-Ctrl_B NB1-Ctrl_BR stationary        NaN        NaN         NaN        NaN   -0.0158   0.0033          clear drop
+              5 descriptive  NB1-Ctrl_B NB1-Ctrl_BR          1    -4731.6  6647.1000      -826.8  6207.8612       NaN      NaN no clear difference
+              5 descriptive  NB1-Ctrl_B NB1-Ctrl_BR          2    -9893.6  4649.4174      1027.0  4616.9409       NaN      NaN              better
+              5 descriptive  NB1-Ctrl_B NB1-Ctrl_BR          3   -29449.9 30016.2485     17386.2 30106.8619       NaN      NaN no clear difference
+              5 descriptive  NB1-Ctrl_B NB1-Ctrl_BR          4    -5489.0  7632.1517     -2065.8  8055.8691       NaN      NaN no clear difference

@@ -1,0 +1,13 @@
+     label  seed  looks  first_looks  rechecks  boosts  explores  skipped_looks  boosted_share  mean_reward
+NB1-Ctrl_A   100      0            0         0       0         0              0         0.0000       0.7822
+NB1-Ctrl_A   101      0            0         0       0         0              0         0.0000       0.7793
+NB1-Ctrl_A   102      1            1         0       1         0              0         0.0089       0.7738
+NB1-Ctrl_B   100      4            4         0       4         0              0         0.0356       0.7674
+NB1-Ctrl_B   101      5            5         0       5         0              0         0.0444       0.7620
+NB1-Ctrl_B   102      4            4         0       4         0              0         0.0356       0.7640 
+
+per-label means:
+             looks  first_looks  rechecks  boosts  explores  skipped_looks  boosted_share  mean_reward
+label                                                                                                 
+NB1-Ctrl_A  0.3333       0.3333       0.0  0.3333       0.0            0.0         0.0030       0.7784
+NB1-Ctrl_B  4.3333       4.3333       0.0  4.3333       0.0            0.0         0.0385       0.7645

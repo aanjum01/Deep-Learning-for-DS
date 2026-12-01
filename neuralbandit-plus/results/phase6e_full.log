@@ -1,0 +1,12 @@
+                  mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                   
+NB1-LLM_Explore      0.458466     1106713.8           0.470069          0.000648             6722.994427
+NB1-LLM_NoForget     0.458329     1106994.4           0.470414          0.000930             7652.143647
+.venv/bin/python scripts/run_experiment.py --config  --jobs 8  2655.13s user 34.46s system 313% cpu 14:18.82 total
+E3 done
+                  mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                   
+NB1-LLM_Explore      0.454072     1115694.2           0.469573          0.000854             6279.517148
+NB1-LLM_NoForget     0.447415     1129297.8           0.468087          0.000778             6342.845988
+.venv/bin/python scripts/run_experiment.py --config  --jobs 8  2589.75s user 37.30s system 265% cpu 16:29.75 total
+exit 0

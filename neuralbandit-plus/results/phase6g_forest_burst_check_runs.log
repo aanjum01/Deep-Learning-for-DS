@@ -1,0 +1,4 @@
+                mean_reward   final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                  
+NB1-CheckProbe     0.779811  337924.399987           0.798514          0.005576             2202.442557
+NB1-CheckTwin      0.781182  334840.899987           0.800665          0.002329             3908.028753

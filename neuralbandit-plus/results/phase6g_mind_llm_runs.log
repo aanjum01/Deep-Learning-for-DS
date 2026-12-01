@@ -1,0 +1,25 @@
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1-LLM_Wait      0.442991      115527.0            0.43597               NaN             6215.597612
+NB1-LLM_Check     0.443141      115496.0            0.43667               NaN             6240.209823
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1-LLM_Wait      0.433348      117527.0            0.41972               NaN             1986.061264
+NB1-LLM_Check     0.433237      117550.0            0.42223               NaN             1786.105055
+    algorithm  shift           window  clicks_lost_mean  clicks_lost_std  shifted_clicks_mean  click_rate  entered_at  max_loss  recovered  duration  since_shift
+ NB1-LLM_Wait      1  [50000, 100000)             125.0              NaN              22515.0       0.450       1.000     0.031       True         0            0
+ NB1-LLM_Wait      2 [100000, 150000)             308.0              NaN              20051.0       0.401       1.001     0.074       True      6205        12990
+ NB1-LLM_Wait      3 [150000, 200000)            1578.0              NaN              21110.0       0.422       0.999     0.317       True     18133        19114
+NB1-LLM_Check      1  [50000, 100000)             303.0              NaN              22533.0       0.451       1.000     0.033       True         0            0
+NB1-LLM_Check      2 [100000, 150000)             563.0              NaN              19829.0       0.397       0.989     0.102       True     10600        15066
+NB1-LLM_Check      3 [150000, 200000)            1181.0              NaN              21547.0       0.431       0.991     0.220       True     14074        14936
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1-LLM_C         0.459007     1105552.6           0.469713          0.000834             4188.166409
+NB1-LLM_Wait      0.459324     1104906.4           0.469823          0.000629             3841.266072
+NB1-LLM_Check     0.458676     1106230.1           0.469583          0.001290             6701.108106
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1-LLM_C         0.454952     1113839.3           0.468908          0.000834             7315.709718
+NB1-LLM_Wait      0.455054     1113631.3           0.468983          0.001119             7697.031332
+NB1-LLM_Check     0.454939     1113866.1           0.469523          0.000547             7742.621688

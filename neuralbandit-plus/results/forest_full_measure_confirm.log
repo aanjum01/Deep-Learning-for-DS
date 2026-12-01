@@ -1,0 +1,4 @@
+            mean_reward   final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                              
+NB1-Ctrl_A     0.778449  340989.333320           0.797340          0.004488              790.631575
+NB1-Ctrl_B     0.764456  372472.999987           0.773473          0.004829              792.911852

@@ -1,0 +1,14 @@
+100 natural alarms in 10 calm runs (10.0 per run)
+              step  arms_played_enough  arms_worse  click_drop  surprise_drop  duration  surprise_duration
+count      100.000             100.000     100.000     100.000        100.000    100.00            100.000
+mean   1377198.170               4.340       0.030      -0.000          0.007      7.41              5.170
+std     523700.357               0.497       0.171       0.008          0.004     63.29             36.023
+min      35162.000               3.000       0.000      -0.016         -0.006      0.00              0.000
+10%     648960.100               4.000       0.000      -0.011          0.002      0.00              0.000
+50%    1396888.000               4.000       0.000       0.000          0.007      0.00              0.000
+90%    2053136.800               5.000       0.000       0.011          0.012      0.00              0.000
+max    2229210.000               5.000       1.000       0.017          0.015    623.00            343.000
+share of playable arms that turned worse: {'count': 100.0, 'mean': 0.01, 'std': 0.04, 'min': 0.0, '25%': 0.0, '50%': 0.0, '75%': 0.0, 'max': 0.33}
+click-rate dip (steps): median 0.0 | range 0 - 623 | not back within 100k: 0
+surprise dip (steps): median 0 | 75th 0 | 90th 0 | max 343 | not back within 100k: 0 | censored (run ended first): 0
+[N] rule -> 5000; 'already over' sentence kept: True

@@ -1,0 +1,4 @@
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1-LLM_Wait      0.444597      115116.5           0.436343          0.000403             2058.821079
+NB1-LLM_Check     0.443903      115260.5           0.436380          0.000585             1878.997063

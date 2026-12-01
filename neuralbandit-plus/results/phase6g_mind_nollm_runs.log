@@ -1,0 +1,10 @@
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1               0.459719     1104098.8           0.470068          0.000618             8627.336498
+NB1-Fade_987k     0.459518     1104508.7           0.469915          0.000735             5951.559667
+NB1-Ctrl_BR       0.458634     1106315.3           0.469620          0.000614             5777.658666
+               mean_reward  final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                                
+NB1               0.451600     1120690.7           0.468137          0.000724             7275.431990
+NB1-Fade_987k     0.454535     1114692.5           0.467980          0.000657             5316.950655
+NB1-Ctrl_BR       0.454450     1114866.5           0.468015          0.000505             5503.251179

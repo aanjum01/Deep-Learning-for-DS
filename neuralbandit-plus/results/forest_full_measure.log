@@ -1,0 +1,3 @@
+             mean_reward   final_regret  last100k_acc_mean  last100k_acc_std  steps_per_sec_parallel
+label                                                                                               
+NB1-Measure     0.780397  336605.999987           0.800033          0.001289             3462.224095
