@@ -179,6 +179,9 @@ Where the 2014 paper is ambiguous, this repository makes an explicit, documented
 
 A partial, unlicensed implementation by the original first author ([TheAmazingElys/NeuralBandit](https://github.com/TheAmazingElys/NeuralBandit)) was consulted as a reference only. No code is copied from it.
 
+### License
+The code in this folder is released under the [MIT License](LICENSE). The MIND and Forest Cover datasets are not part of this repository and keep their own licenses.
+
 ---
 
 ## 9. References
