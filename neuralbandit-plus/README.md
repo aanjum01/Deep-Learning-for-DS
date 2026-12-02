@@ -83,6 +83,8 @@ uv pip install -r requirements.txt
 
 No API key is needed to reproduce the results: every LLM answer is cached in `results/llm_cache/`, and runs replay from it. A key (`export ANTHROPIC_API_KEY=...`) is only needed to ask the LLM new questions.
 
+Results were produced on macOS (Apple silicon). On other systems, tiny floating-point differences can change the runs slightly. If an LLM run then meets an alarm that isn't in the cache, it stops with an error unless `ANTHROPIC_API_KEY` is set (each new call costs about $0.0007).
+
 ---
 
 ## 6. Data
@@ -125,6 +127,8 @@ MIND is used under the Microsoft Research License (research use only). The data 
 ---
 
 ## 8. Reproducing the paper
+
+**Quick check:** `bash scripts/reproduce_main.sh` downloads MIND and reproduces NB1's and the full model's rows of Table 1 (about 30 minutes on 8 cores); `bash scripts/reproduce_table.sh` reproduces all of Table 1 (about 5–6 hours).
 
 `scripts/make_paper.py` builds every figure and table from the result CSVs in `results/` and the per-run reward arrays in `results/raw/`. The arrays (3.8 GB) are not committed, so they must be recreated first. LLM runs replay from `results/llm_cache/` with no API key.
 
